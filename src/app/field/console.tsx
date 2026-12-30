@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   Camera,
   CheckCircle2,
+  ClipboardList,
   Clock,
   CloudOff,
   FileCheck2,
@@ -15,6 +16,7 @@ import {
   Plus,
   Send,
   Trophy,
+  Users,
   Vote,
   Wifi,
   WifiOff,
@@ -321,7 +323,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       </div>
 
       <div ref={panel} className="scroll-mt-2 px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-        {tab === "count" && <LiveCount key={`${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
+        {tab === "count" && <LiveCount key={`${unit.registered}-${unit.accredited}-${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
       </div>
 
@@ -352,6 +354,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
 }
 
 /* ---------- Result at a glance ---------- */
+
+const turnout = (f: Pick<Figures, "registered" | "accredited">) => (f.registered && f.accredited != null ? Math.round((f.accredited / f.registered) * 1000) / 10 : null);
 
 function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | null; online: boolean; live: "connecting" | "live" | "offline" }) {
   const f = unit.votesFor ?? 0, a = unit.votesAgainst ?? 0;
@@ -416,6 +420,19 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
           </div>
         </div>
 
+        <dl className="grid grid-cols-3 divide-x divide-border border-t border-border bg-muted/40 text-center">
+          {[
+            ["Registered", fmt(unit.registered)],
+            ["Accredited", fmt(unit.accredited)],
+            ["Turnout", turnout(unit) != null ? `${turnout(unit)}%` : "—"],
+          ].map(([k, v]) => (
+            <div key={k} className="px-2 py-2.5">
+              <dt className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">{k}</dt>
+              <dd className="mt-0.5 text-base font-black text-foreground tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
       </div>
     </section>
   );
@@ -432,12 +449,16 @@ function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null;
     s = { tone: "gold", Icon: Camera, title: "Last step: picture of the result sheet", body: "Take a clear, straight picture of the signed result sheet (EC8A).", cta: "Take the picture", to: "photo", kind: "RESULT_SHEET" };
   else if (unit.isFinal)
     s = { tone: "green", Icon: CheckCircle2, title: "All done. Well done!", body: "Your final count and result sheet are with the situation room. Send an I-Report if anything else happens.", cta: "Send an I-Report", to: "photo" };
+  else if (unit.registered == null && !counted)
+    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the total number of registered voters from the INEC register pasted at your polling unit.", cta: "Enter registered voters", to: "count" };
+  else if (unit.accredited == null && !counted)
+    s = { tone: "gold", Icon: Users, title: "Next: accredited voters", body: "Send how many people BVAS has accredited so far. Update it as the number grows.", cta: "Enter accredited voters", to: "count" };
   else if (!counted)
-    s = { tone: "gold", Icon: Vote, title: "Start here: send the count", body: "When counting starts, send the votes for Faleke and against. Then update every 5–10 minutes.", cta: "Open the count", to: "count" };
+    s = { tone: "gold", Icon: Vote, title: "Now: send the count", body: "When counting starts, send the votes for Faleke and against. Then update every 5–10 minutes.", cta: "Open the count", to: "count" };
   else if (quietMin >= UPDATE_EVERY_MIN)
     s = { tone: "warn", Icon: AlertTriangle, title: `Time for an update: ${quietMin} min since your last send`, body: "Send the total so far, even if nothing has changed.", cta: "Update the count", to: "count" };
   else
-    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the total every 5–10 minutes. When counting ends, tick “final count” and send.", cta: "Update the count", to: "count" };
+    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the total every 5–10 minutes. When counting ends, check the accredited number, tick “final count” and send.", cta: "Update the count", to: "count" };
 
   const tones = {
     gold: { box: "border-gold-500/50 bg-gold-100/70", chip: "bg-gold-500 text-brand-950", btn: "btn-primary" },
@@ -545,28 +566,90 @@ function Stepper({ label, value, onChange, tone, previous }: { label: string; va
   );
 }
 
+/** A plain number box for figures copied from the register or BVAS. */
+function VoterField({ id, Icon, label, hint, value, onChange, previous }: { id: string; Icon: LucideIcon; label: string; hint: string; value: string; onChange: (v: string) => void; previous: number | null }) {
+  const changed = value !== "" && previous != null && Number(value) !== previous;
+  return (
+    <div className="flex items-center gap-3 p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><Icon className="size-5" /></span>
+      <label htmlFor={id} className="min-w-0 flex-1">
+        <span className="block font-bold leading-tight text-foreground">{label}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{changed ? `You sent ${fmt(previous)} before` : hint}</span>
+      </label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 5))}
+        onFocus={(e) => e.target.select()}
+        inputMode="numeric"
+        placeholder="0"
+        className="h-14 w-28 shrink-0 rounded-2xl border-2 border-input bg-card text-center text-2xl font-black tabular-nums text-foreground outline-none placeholder:text-muted-foreground/35 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15"
+      />
+    </div>
+  );
+}
+
 function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
   const prevFor = unit.votesFor ?? 0, prevAgainst = unit.votesAgainst ?? 0;
+  const [registered, setRegistered] = useState(unit.registered != null ? String(unit.registered) : "");
+  const [accredited, setAccredited] = useState(unit.accredited != null ? String(unit.accredited) : "");
   const [forV, setFor] = useState(String(prevFor));
   const [against, setAgainst] = useState(String(prevAgainst));
   const [busy, setBusy] = useState(false);
   const [final, setFinal] = useState(false);
   const f = toNum(forV) ?? 0, a = toNum(against) ?? 0;
-  const changed = f !== prevFor || a !== prevAgainst;
-  const fresh = unit.votesFor == null && unit.votesAgainst == null;
+  const reg = toNum(registered), acc = toNum(accredited);
+  const votesChanged = f !== prevFor || a !== prevAgainst;
+  const votersChanged = (reg != null && reg !== unit.registered) || (acc != null && acc !== unit.accredited);
+  const counted = unit.votesFor != null || unit.votesAgainst != null;
+  // Before counting starts an agent may only have the voter numbers; don't record a 0–0 count for them.
+  const sendVotes = counted || votesChanged || final;
+  const pct = turnout({ registered: reg, accredited: acc });
 
   async function submit() {
-    const drops = [f < prevFor && "For", a < prevAgainst && "Against"].filter(Boolean);
-    if (drops.length && !confirm(`${drops.join(" and ")} is lower than what you sent before. Counts normally only go up. Send anyway?`)) return;
+    const checks: string[] = [];
+    if (reg != null && acc != null && acc > reg) checks.push(`Accredited (${fmt(acc)}) is more than registered (${fmt(reg)}).`);
+    if (sendVotes && acc != null && f + a > acc) checks.push(`For + against (${fmt(f + a)}) is more than accredited voters (${fmt(acc)}).`);
+    const drops = [f < prevFor && "For", a < prevAgainst && "Against", acc != null && unit.accredited != null && acc < unit.accredited && "Accredited"].filter(Boolean);
+    if (drops.length) checks.push(`${drops.join(" and ")} is lower than what you sent before. These numbers normally only go up.`);
+    if (final && (reg == null || acc == null)) checks.push(`${[reg == null && "Registered", acc == null && "Accredited"].filter(Boolean).join(" and ")} voters is empty. The final result should include it.`);
+    if (checks.length && !confirm(`Please check:\n\n• ${checks.join("\n• ")}\n\nSend anyway?`)) return;
+    if (final && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?`)) return;
     setBusy(true);
-    if (final && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?`)) return setBusy(false);
-    await send({ votesFor: f, votesAgainst: a }, final ? { isFinal: true } : {});
+    await send(
+      { ...(reg != null && { registered: reg }), ...(acc != null && { accredited: acc }), ...(sendVotes && { votesFor: f, votesAgainst: a }) },
+      final ? { isFinal: true } : {},
+    );
     setBusy(false);
   }
 
+  const nothing = !sendVotes && reg == null && acc == null;
+  const label = busy
+    ? "Sending…"
+    : final
+      ? `Send final count · ${fmt(f)} vs ${fmt(a)}`
+      : !sendVotes
+        ? nothing ? "Enter a number first" : "Send voter numbers"
+        : votesChanged || votersChanged || !counted
+          ? `Send count · ${fmt(f)} vs ${fmt(a)}`
+          : "No change · send again";
+
   return (
     <div className="space-y-3">
-      <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
+      <PanelTitle Icon={Users} title="Voters at this unit" body="Copy registered voters from the INEC register. Update accredited voters from BVAS as it grows." />
+      <div className="card divide-y divide-border overflow-hidden">
+        <VoterField id="registered" Icon={ClipboardList} label="Registered voters" hint="Total on the INEC register at the unit" value={registered} onChange={setRegistered} previous={unit.registered} />
+        <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Accredited on BVAS so far" value={accredited} onChange={setAccredited} previous={unit.accredited} />
+        {pct != null && (
+          <p className={cn("px-4 py-2.5 text-sm", pct > 100 ? "bg-danger-soft font-semibold text-danger" : "bg-muted/50 text-muted-foreground")}>
+            Turnout: <b className="text-foreground tabular-nums">{pct}%</b>{pct > 100 && " · accredited cannot be more than registered"}
+          </p>
+        )}
+      </div>
+
+      <div className="pt-4">
+        <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
+      </div>
       <Stepper label="For Faleke (APC)" value={forV} onChange={setFor} tone="for" previous={prevFor} />
       <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} />
       {unit.isFinal ? (
@@ -581,9 +664,9 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
         </label>
       )}
       <SendBar>
-        <button onClick={submit} disabled={busy} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(227_167_47/0.9)]", SEND)}>
+        <button onClick={submit} disabled={busy || nothing} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
           <Send className="size-5" />
-          {busy ? "Sending…" : final ? `Send final count · ${fmt(f)} vs ${fmt(a)}` : changed || fresh ? `Send count · ${fmt(f)} vs ${fmt(a)}` : "No change · send again"}
+          {label}
         </button>
       </SendBar>
     </div>
