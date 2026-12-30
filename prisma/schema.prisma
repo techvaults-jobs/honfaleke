@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ward {
+  id            String         @id @default(cuid())
+  code          String         @unique // INEC ward code, e.g. RA01
+  name          String
+  pollingUnits  PollingUnit[]
+  recruits      Recruit[]
+  announcements Announcement[]
+  authorities   Authority[]
+}
+
+/// One INEC polling unit. The count columns hold the latest reported value
+/// of each figure so the dashboard reads one row per unit; every submission
+/// that produced them is kept in Report.
+model PollingUnit {
+  id             String         @id @default(cuid())
+  wardId         String
+  ward           Ward           @relation(fields: [wardId], references: [id])
+  code           String // unit number within the ward, e.g. 001
+  name           String
+  registered2023 Int? // from the 2023 result sheets, for reference only
+  registered     Int? // INEC register posted at the unit on election day
+  accredited     Int?
+  votesCast      Int?
+  votesFor       Int?
+  votesAgainst   Int?
+  rejected       Int?
+  isFinal        Boolean        @default(false)
+  lastReportAt   DateTime?
+  agents         Agent[]
+  reports        Report[]
+  photos         Photo[]
+  recruits       Recruit[]
+  concerns       Concern[]
+  announcements  Announcement[]
+
+  @@unique([wardId, code])
+  @@index([lastReportAt])
+}
+
+enum AgentStatus {
+  ACTIVE
+  DISABLED
+}
+
+/// A field marshal / polling unit agent. Signs in with phone + PIN.
+model Agent {
+  id            String             @id @default(cuid())
+  name          String
+  phone         String             @unique // normalised: 0803...
+  pinHash       String
+  status        AgentStatus        @default(ACTIVE)
+  pollingUnitId String?
+  pollingUnit   PollingUnit?       @relation(fields: [pollingUnitId], references: [id])
+  failedLogins  Int                @default(0)
+  lockedUntil   DateTime?
+  lastSeenAt    DateTime?
+  createdAt     DateTime           @default(now())
+  reports       Report[]
+  photos        Photo[]
+  reads         AnnouncementRead[]
+  concerns      Concern[]
+  concernNotes  ConcernMessage[]
+  announcements Announcement[]     @relation("AnnouncementToAgent")
+  pushSubs      PushSubscription[]
+
+  @@index([pollingUnitId])
+}
+
+/// One timestamped submission. Only the figures the sender filled in are
+/// set; the rest stay null. Admin corrections come in here too.
+model Report {
+  id            String      @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id])
+  adminId       String?
+  admin         AdminUser?  @relation(fields: [adminId], references: [id])
+  registered    Int?
+  accredited    Int?
+  votesCast     Int?
+  votesFor      Int?
+  votesAgainst  Int?
+  rejected      Int?
+  isFinal       Boolean     @default(false)
+  note          String?
+  clientId      String?     @unique // lets an offline phone resend safely
+  capturedAt    DateTime // phone's clock when the agent pressed send
+  createdAt     DateTime    @default(now())
+
+  @@index([pollingUnitId, createdAt])
+  @@index([createdAt])
+}
+
+enum PhotoKind {
+  INCIDENT
+  RESULT_SHEET
+  GENERAL
+}
+
+/// I-Report: a picture from the unit with the agent's comment.
+model Photo {
+  id            String      @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id])
+  kind          PhotoKind   @default(GENERAL)
+  comment       String?
+  fileName      String
+  mime          String
+  size          Int
+  clientId      String? // offline resend key; checked in code (indexed, not unique, so adding it needs no data-loss push)
+  capturedAt    DateTime? // phone's clock when the picture was taken
+  createdAt     DateTime    @default(now())
+
+  @@index([pollingUnitId, createdAt])
+  @@index([createdAt])
+  @@index([clientId])
+}
+
+enum RecruitStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Someone volunteering to be the agent for a unit that has none.
+model Recruit {
+  id            String        @id @default(cuid())
+  name          String
+  phone         String
+  wardId        String
+  ward          Ward          @relation(fields: [wardId], references: [id])
+  pollingUnitId String?
+  pollingUnit   PollingUnit?  @relation(fields: [pollingUnitId], references: [id])
+  votesHere     Boolean       @default(false) // registered at this unit
+  hasPvc        Boolean       @default(false)
+  note          String?
+  status        RecruitStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+enum AdminRole {
+  ADMIN // manages agents, recruits, corrections
+  VIEWER // read-only monitoring
+}
+
+model AdminUser {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  role              AdminRole          @default(VIEWER)
+  // Sessions issued before this are refused, so a password change or reset
+  // signs the account out everywhere else.
+  passwordChangedAt DateTime?
+  createdAt         DateTime           @default(now())
+  reports           Report[]
+  announcements     Announcement[]
+  concernNotes      ConcernMessage[]
+  pushSubs          PushSubscription[]
+}
+
+enum Audience {
+  ALL // every active agent
+  WARD
+  UNIT
+  AGENT
+}
+
+enum Priority {
+  NORMAL
+  URGENT // pops up over the agent's screen until they tap "Got it"
+}
+
+/// A message from the back office (admins, ward leads) to agents.
+model Announcement {
+  id            String             @id @default(cuid())
+  title         String
+  body          String
+  priority      Priority           @default(NORMAL)
+  audience      Audience           @default(ALL)
+  wardId        String?
+  ward          Ward?              @relation(fields: [wardId], references: [id])
+  pollingUnitId String?
+  pollingUnit   PollingUnit?       @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?             @relation("AnnouncementToAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  senderId      String?
+  sender        AdminUser?         @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  isDemo        Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  reads         AnnouncementRead[]
+
+  @@index([createdAt])
+}
+
+model AnnouncementRead {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  agentId        String
+  agent          Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, agentId])
+}
+
+enum ConcernCategory {
+  VIOLENCE
+  BALLOT_SNATCHING
+  VOTE_BUYING
+  INTIMIDATION
+  BVAS_FAILURE
+  MATERIALS
+  OFFICIALS_ABSENT
+  OTHER
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL // life or ballots at risk now
+}
+
+enum ConcernStatus {
+  OPEN
+  ACKNOWLEDGED // the situation room has seen it
+  ESCALATED // passed to an authority (police, INEC, legal)
+  RESOLVED
+}
+
+/// An agent raising a problem at their unit to the situation room.
+model Concern {
+  id            String           @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit      @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  category      ConcernCategory
+  severity      Severity         @default(MEDIUM)
+  body          String
+  status        ConcernStatus    @default(OPEN)
+  clientId      String?          @unique // offline resend key
+  ackAt         DateTime?
+  escalatedTo   String? // who it was passed to, e.g. "Police · Ikeja Division"
+  escalatedAt   DateTime?
+  resolvedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  messages      ConcernMessage[]
+
+  @@index([status, createdAt])
+}
+
+/// The thread on a concern: replies from the agent and the back office,
+/// plus status changes recorded as notes.
+model ConcernMessage {
+  id          String     @id @default(cuid())
+  concernId   String
+  concern     Concern    @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  fromAgentId String?
+  fromAgent   Agent?     @relation(fields: [fromAgentId], references: [id], onDelete: SetNull)
+  fromAdminId String?
+  fromAdmin   AdminUser? @relation(fields: [fromAdminId], references: [id], onDelete: SetNull)
+  body        String
+  isEvent     Boolean    @default(false) // "Escalated to Police" etc.
+  createdAt   DateTime   @default(now())
+
+  @@index([concernId, createdAt])
+}
+
+enum AuthorityKind {
+  POLICE
+  INEC
+  SECURITY
+  LEGAL
+  MEDICAL
+  PARTY
+  OTHER
+}
+
+/// Who concerns can be escalated to. Agents see these as tap-to-call contacts.
+model Authority {
+  id        String        @id @default(cuid())
+  name      String
+  kind      AuthorityKind
+  phone     String
+  wardId    String? // null = whole constituency
+  ward      Ward?         @relation(fields: [wardId], references: [id])
+  note      String?
+  createdAt DateTime      @default(now())
+}
+
+/// A browser or installed app that accepts push notifications.
+model PushSubscription {
+  id        String     @id @default(cuid())
+  endpoint  String     @unique
+  p256dh    String
+  auth      String
+  agentId   String?
+  agent     Agent?     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  adminId   String?
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+}

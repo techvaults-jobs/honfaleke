@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+/* Techvaults token set (same names as our other apps), filled with the
+   Faleke 2027 brand: "Capital" navy for Ikeja, the state capital, APC sky
+   blue, a treasury gold for the Finance Committee chairman, warm paper. */
+:root {
+  --background: 40 33% 97%;
+  --foreground: 216 60% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 216 60% 11%;
+  --primary: 214 78% 17%;
+  --primary-foreground: 0 0% 100%;
+  --primary-soft: 210 70% 95%;
+  --brand: 40 82% 52%;
+  --brand-foreground: 216 70% 8%;
+  --secondary: 40 25% 93%;
+  --secondary-foreground: 216 40% 20%;
+  --muted: 40 20% 94%;
+  --muted-foreground: 216 12% 40%;
+  --success: 152 70% 30%;
+  --success-soft: 145 52% 93%;
+  --warning: 33 84% 36%;
+  --warning-soft: 42 92% 92%;
+  --danger: 354 70% 46%;
+  --danger-soft: 354 86% 96%;
+  --border: 216 18% 88%;
+  --input: 216 16% 82%;
+  --ring: 207 80% 45%;
+  --radius: 0.75rem;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-soft: hsl(var(--primary-soft));
+  --color-brand: hsl(var(--brand));
+  --color-brand-foreground: hsl(var(--brand-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-soft: hsl(var(--success-soft));
+  --color-warning: hsl(var(--warning));
+  --color-warning-soft: hsl(var(--warning-soft));
+  --color-danger: hsl(var(--danger));
+  --color-danger-soft: hsl(var(--danger-soft));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --ease-standard: var(--ease-standard);
+  --ease-decelerate: var(--ease-decelerate);
+}
+
+/* Campaign palette for marketing surfaces and charts. The brand-* names are
+   shared with the field and monitor screens, so they carry the navy scale. */
+@theme {
+  --color-brand-950: #050f1f;
+  --color-brand-900: #0a1c38;
+  --color-brand-800: #0f2a52;
+  --color-brand-700: #153a6e;
+  --color-brand-600: #1d4f94;
+  --color-brand-100: #e3ecf8;
+  --color-brand-50: #f2f6fc;
+  --color-gold-500: #e3a72f;
+  --color-gold-400: #ebb94f;
+  --color-gold-300: #f2cf7e;
+  --color-gold-100: #fbf0d6;
+  --color-sky-500: #2f9bd6;
+  --color-sky-300: #8fcdee;
+  --color-paper: #faf7f0;
+  /* APC flag, sampled from the party logo */
+  --color-apc-green: #39a453;
+  --color-apc-blue: #5cc3e7;
+  --color-apc-red: #e52b33;
+  /* Chart pair, CVD-safe: for = APC sky-blue family, against = orange */
+  --color-for: #1769c2;
+  --color-against: #d9480f;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared field look (matches ui/field-styles). Agents' number boxes are
+   larger: used outdoors, in sunlight, one-handed. */
+@utility field-input {
+  @apply w-full rounded-xl border-2 border-input bg-card px-4 py-3 text-lg font-semibold tabular-nums text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-[border-color,box-shadow] outline-none placeholder:font-normal placeholder:text-muted-foreground/80 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15;
+}
+@utility input {
+  @apply h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3.5 text-sm text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-[border-color,box-shadow] outline-none placeholder:text-muted-foreground/80 hover:border-foreground/25 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15 aria-[invalid=true]:border-danger;
+}
+textarea.input {
+  @apply h-auto py-2.5;
+}
+
+/* Button utilities mirror ui/button variants for plain server-rendered forms. */
+@utility btn {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-standard focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-primary/90 hover:shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.55)];
+}
+@utility btn-gold {
+  @apply btn bg-brand text-brand-foreground shadow-[0_1px_2px_rgb(15_23_42/0.12),inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-gold-400 hover:shadow-[0_6px_16px_-6px_rgb(227_167_47/0.6)];
+}
+@utility btn-ghost {
+  @apply btn border border-input bg-card text-foreground shadow-sm hover:border-primary/40 hover:bg-muted;
+}
+@utility card {
+  @apply rounded-2xl border border-border bg-card text-card-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.08)];
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-foreground;
+}
+
+/* Motion, as in our other apps: opacity-only page fade, blocks rising in. */
+.motion-page {
+  animation: motion-fade 280ms var(--ease-standard) both;
+}
+.motion-rise > * {
+  animation: motion-rise 500ms var(--ease-decelerate) backwards;
+}
+.motion-rise > *:nth-child(2) { animation-delay: 60ms; }
+.motion-rise > *:nth-child(3) { animation-delay: 120ms; }
+.motion-rise > *:nth-child(4) { animation-delay: 180ms; }
+.motion-rise > *:nth-child(5) { animation-delay: 240ms; }
+.motion-rise > *:nth-child(6) { animation-delay: 300ms; }
+@keyframes motion-fade {
+  from { opacity: 0; }
+}
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* APC flag: a gentle wave across the cloth. */
+@keyframes flag-wave {
+  0%, 100% { transform: perspective(600px) rotateY(-8deg) skewY(-1deg); }
+  50% { transform: perspective(600px) rotateY(6deg) skewY(1deg); }
+}
+.flag-wave {
+  animation: flag-wave 6s ease-in-out infinite;
+  transform-origin: left center;
+}
+@keyframes flag-sheen {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+
+/* Website: sections ease in as they scroll into view. Only armed by JS, so
+   content is never hidden when scripts don't run. */
+[data-reveal="armed"] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 700ms var(--ease-decelerate), transform 700ms var(--ease-decelerate);
+}
+
+/* Slow drift for hero photographs. */
+@keyframes ken-burns {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+.ken-burns {
+  animation: ken-burns 14s var(--ease-decelerate) both;
+}
+
+/* Endless strip of place names along the constituency band. */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}

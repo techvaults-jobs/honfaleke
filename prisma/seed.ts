@@ -1,0 +1,57 @@
+// Idempotent: safe to run on every start. Adds wards and polling units that
+// are missing (never overwrites election-day figures) and creates the first
+// admin from ADMIN_EMAIL / ADMIN_PASSWORD when no admin exists yet.
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import wards from "./data/polling-units.json";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  let added = 0;
+  for (const w of wards) {
+    const ward = await prisma.ward.upsert({
+      where: { code: w.code },
+      update: {},
+      create: { code: w.code, name: w.name },
+    });
+    const existing = new Set(
+      (await prisma.pollingUnit.findMany({ where: { wardId: ward.id }, select: { code: true } })).map((u) => u.code),
+    );
+    const missing = w.units.filter((u) => !existing.has(u.code));
+    if (missing.length) {
+      await prisma.pollingUnit.createMany({
+        data: missing.map((u) => ({ wardId: ward.id, code: u.code, name: u.name, registered2023: u.registered2023 })),
+      });
+      added += missing.length;
+    }
+  }
+  console.log(`seed: ${wards.length} wards, ${added} polling units added`);
+
+  // Some units have no name on the 2023 sheets. Give them a clear label so
+  // lists and the live feed never show a blank. Only blank names are touched.
+  const unnamed = await prisma.pollingUnit.findMany({ where: { name: { in: ["", " "] } }, select: { id: true, code: true } });
+  for (const u of unnamed)
+    await prisma.pollingUnit.update({ where: { id: u.id }, data: { name: `Polling unit ${u.code} (name not on 2023 sheet)` } });
+  if (unnamed.length) console.log(`seed: labelled ${unnamed.length} unnamed polling units`);
+
+  const admins = await prisma.adminUser.count({ where: { role: "ADMIN" } });
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (admins === 0 && email && password) {
+    if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
+    await prisma.adminUser.create({
+      data: { email, name: "Administrator", role: "ADMIN", passwordHash: await bcrypt.hash(password, 12) },
+    });
+    console.log(`seed: created admin ${email}`);
+  } else if (admins === 0) {
+    console.warn("seed: no admin yet. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart.");
+  }
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

@@ -1,0 +1,1862 @@
+[
+ {
+  "code": "RA01",
+  "name": "Anifowoshe / Ikeja",
+  "units": [
+   {
+    "code": "001",
+    "name": "Anifowoshe Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Junction Of Oduyemi/Independence St.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Along Independence St.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Akinremi/Araromi St. I",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Oduyemi/Araromi St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "In Front Of No. 3 Balogun St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "In Front Of No. 5 Nurudeen St.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Open Space At 5, Nurudeen St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "In Front Of No. 50 Abeokuta St. I",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "In Front Of No. 50 Abeokuta St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "Junction Of Oduyemi/Ojulowo Imose St.",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "Junction Of Basiru Oweh/Planking Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Ikeja Local Govt. Community Dev. I",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Ikeja Local Govt. Community Dev. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "In Front Of No. 6 Otigba St.",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "In Front Of No. 15 Olayemi St.",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Open Space At Olayemi Street",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "In Front Of No. 16 Oshitelu Street",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Junction Of Idowu Kodesoh St. I",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Junction Of Idowu Kodesoh St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Within Police Barracks (Kodesoh St)",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Junction Of Modupe/Oshifila St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Along Akinremi St.",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "In Front Of N.S.O. Qtrs. Awolowo Way",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA02",
+  "name": "Ojodu / Agidingbi / Omole",
+  "units": [
+   {
+    "code": "001",
+    "name": "In Front Of No. 46, Oremeta St.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "In Front Of No. 40, Oremeta St.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Junction Of Aina/Sonibare St.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Along Aina St.",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Moses Adebayo/Adewale St.",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Junction Of Bale/Adebowale St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Along Adegoke Ajayi St.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Junction Of Isheri Rd/Kosoko St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "By Yakoyo St.",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "Along Gbadamosi St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "In Front Of Africana Hotel Odozi St.",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "Ojodu Pry. Sch. I",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Ojodu Pry. Sch. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Along Jide Taiwo St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Junction Of Ishola Bello/New Isheri Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Along Ishola Bello St.",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Ojodu Grammar School I",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Ojodu Grammar School Ii",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Junction Of Alh. Abass/Moses Adebayo",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Along Olaleke Taiwo St. I",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Along Olaleke Taiwo St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Junction Of Olawale/Obokun St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Along Olajide Taiwo",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Junction Of Basiru/Olajide Avenue",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Junction Of Akinsanya/Sule Abore St.",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Along Akinsanya St.",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "Junction Of Isheri/Olawale (Near Agidingbi Mosque)",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "Omole Grammar School I",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "Omole Grammar School Ii",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "Omole Grammar School Iii",
+    "registered2023": null
+   },
+   {
+    "code": "031",
+    "name": "Junction Of Akinsowon/Ishola Bello St.",
+    "registered2023": null
+   },
+   {
+    "code": "032",
+    "name": "Along Adeniyi Oke St.",
+    "registered2023": null
+   },
+   {
+    "code": "033",
+    "name": "Govt. Technical College Agidingbi",
+    "registered2023": null
+   },
+   {
+    "code": "034",
+    "name": "Agidingbi Grammar School I",
+    "registered2023": null
+   },
+   {
+    "code": "035",
+    "name": "Agidingbi Grammar School Ii",
+    "registered2023": null
+   },
+   {
+    "code": "036",
+    "name": "In Front Of Lagos State Qtrs. 139 Awolowo Way",
+    "registered2023": null
+   },
+   {
+    "code": "037",
+    "name": "Junction Of Alausa Police Station/Awolowo Way",
+    "registered2023": null
+   },
+   {
+    "code": "038",
+    "name": "Beside Alausa Police Station",
+    "registered2023": null
+   },
+   {
+    "code": "039",
+    "name": "Along Kosoko St.",
+    "registered2023": null
+   },
+   {
+    "code": "040",
+    "name": "At Govt. Technical College I",
+    "registered2023": null
+   },
+   {
+    "code": "041",
+    "name": "At Govt. Technical College Ii",
+    "registered2023": null
+   },
+   {
+    "code": "042",
+    "name": "Along Ishola Bello Street",
+    "registered2023": null
+   },
+   {
+    "code": "043",
+    "name": "In Front Of Moshood Abila Garden Gate",
+    "registered2023": null
+   },
+   {
+    "code": "044",
+    "name": "Moshood Abiola Garden Gate Off Jubilee Avenue",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA03",
+  "name": "Alausa / Oregun / Olusosun",
+  "units": [
+   {
+    "code": "001",
+    "name": "Junction Of Fagbohun/Bello St.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Junction Of Odewale/Alausa",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "St. Peter'S Anglican Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Kafi/Awolowo Way",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Bamigbose/Kadiri St.",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Along Bamigbose St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Along Imale-Falafia St.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Junction Of Megoje/Randle St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Along Oregun Rd. (In Front Of Apostolic Church)",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "In Front Of 16, Balogun St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "In Front Of No. 22 Oshin St.",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 20, Jogunosimi St.",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Junction Of Awoseyin/Lawal St.",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Junction Of Oyeleke/Oshin St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Opp. No. 18, Oregun Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Junction Of Ogundele/Oladapo St. I",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Bankole/Oladapo St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Junction Of Mustapha/Olarewaju St.",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Open Space At Mustapha St.",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "In Front Of No. 10 Jayeola St.",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Junction Of Oregun/Olarewaju St.",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Junction Of Alh. Muli/Ayinde St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Junction Of Ola Adesegba/Oregun Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Open Space At Adesegba St.",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Junction Of Ibijoke/Oregun",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Ikeja Local Govt. Family Health Clinic",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "Junction Of Olaniyi/Ojo Imavian",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "Junction Of Lawal/Oregun",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "Open Space At Lawal St.",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "Junction Of Oregun/Epe St.",
+    "registered2023": null
+   },
+   {
+    "code": "031",
+    "name": "Junction Of Adeniji/Adenuga St.",
+    "registered2023": null
+   },
+   {
+    "code": "032",
+    "name": "Junction Of Ola Adesegba/Odunukan St.",
+    "registered2023": null
+   },
+   {
+    "code": "033",
+    "name": "Oregun High Sch. I",
+    "registered2023": null
+   },
+   {
+    "code": "034",
+    "name": "Oregun High Sch. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "035",
+    "name": "Olusosun Pry. Sch. I",
+    "registered2023": null
+   },
+   {
+    "code": "036",
+    "name": "Olusosun Pry. Sch. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "037",
+    "name": "Olusosun Pry. Sch. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "038",
+    "name": "Along Olorunfunmi (Behind Philip)",
+    "registered2023": null
+   },
+   {
+    "code": "039",
+    "name": "Along Tabon-Tabon St.",
+    "registered2023": null
+   },
+   {
+    "code": "040",
+    "name": "Along Tabon-Tabon St.",
+    "registered2023": null
+   },
+   {
+    "code": "041",
+    "name": "Along Hassan St.",
+    "registered2023": null
+   },
+   {
+    "code": "042",
+    "name": "In Front Of Medium Inc. Housing Scheme",
+    "registered2023": null
+   },
+   {
+    "code": "043",
+    "name": "In Front Of No. 19 Oladejo St.",
+    "registered2023": null
+   },
+   {
+    "code": "044",
+    "name": "Junction Of Odewale/Alausa St.",
+    "registered2023": null
+   },
+   {
+    "code": "045",
+    "name": "Along Ibijoke St.",
+    "registered2023": null
+   },
+   {
+    "code": "046",
+    "name": "Along Ogundele St.",
+    "registered2023": null
+   },
+   {
+    "code": "047",
+    "name": "Junction Of Kafi/Awolowo Way Alausa",
+    "registered2023": null
+   },
+   {
+    "code": "048",
+    "name": "In Fornt Of 5, Bode Bewaji Close",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA04",
+  "name": "Airport / Onipetesi / Onilekere",
+  "units": [
+   {
+    "code": "001",
+    "name": "In Front Of Blk. D21 N.A.A Qtrs.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "In Fornt Of Bal Zone A N.A.A. Qtrs.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "In Fornt Of Bal Zone A N.A.A. Qtrs.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Opp. No. 12 Michael Akinola St.",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Opp. No. 10 Babaponle St.",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Opp. No. 39, Adepeju St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "State Pry. Sch. Onipetesi - I",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "State Pry. Sch. Onipetesi - Ii",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Onilekere Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "Along Johnson St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "In Front Of No. 10 Egba St. I",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 18 Egba St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Onilekere Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Along Olukowi Ijaiye Off Egba St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Junction Of Ebun Oluwa/Saidu St.",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Along Onilekere St.",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Along Aikulola St.",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Junction Of Ogunsola/Mortune Avenue",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Along Ogunsolu St.",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Along Irepodun St.",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Junction Of Solomon/Egba St.",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Within Valley Estate",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA05",
+  "name": "Ipodo / Seriki Aro",
+  "units": [
+   {
+    "code": "001",
+    "name": "Junction Of Kodesoh/Oriyomi St.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Junction Oforiyomi/Tonade St.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Open Space At Tonade St.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "In Fornt Of No. 34 Ipodo Road",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Along Ipodo Road",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "In Fornt Of No. 17 Illo St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "In Fornt Of No. 16 Illo St.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Along Ilori Moses St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "In Front Of No. 19 Olowu St.",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "In Fornt Of No. 6 Seidu Ajibowu St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "In Front Of No. 38 Unity Road",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 11 Atunwa St. I",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "In Front Of No. 11 Atunwa St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Junction Of Oluwaleyimu/Alapasanwo St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Ikeja Youth Centre Oluwaleyimu",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Along Mojidi St.",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Tokunbo Alli Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Junction Of Adeleye/Amusa Oloyede",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Along Oladipo Kuku St.",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Junction Of Abiodun Wemi Akinsola St.",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "In Front Of No. 6, Muslim Avenue",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Junction Of Muslim/Yinusa Adeniji St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Junction Of Oladipo Kasumu/Tinuade St.",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Junction Of Toyin/Funmilola Okikiolu St.",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Opp. Akintoye Sogunle Pry. Sch. I",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Opp. Akintoye Sogunle Pry. Sch. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "Along Ezekiel St.",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "Junction Of Adesina/Orishe St.",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "Opp. House 19 Orishe St.",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "Junction Of Fadeyi Aladura/Obokun St.",
+    "registered2023": null
+   },
+   {
+    "code": "031",
+    "name": "End Of Dipeolu St.",
+    "registered2023": null
+   },
+   {
+    "code": "032",
+    "name": "Junction Of Adesina/Church",
+    "registered2023": null
+   },
+   {
+    "code": "033",
+    "name": "In Front Of No. 1 Bisi Ogabi St.",
+    "registered2023": null
+   },
+   {
+    "code": "034",
+    "name": "In Front Of No. 10, Bisi Ogabi St.",
+    "registered2023": null
+   },
+   {
+    "code": "035",
+    "name": "Junction Of Eleruwa/Adeojo St.",
+    "registered2023": null
+   },
+   {
+    "code": "036",
+    "name": "Junction Of Kofoworola/Ogunlowo St. I",
+    "registered2023": null
+   },
+   {
+    "code": "037",
+    "name": "Junction Of Kofoworola/Ogunlowo St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "038",
+    "name": "Along Samotafola St.",
+    "registered2023": null
+   },
+   {
+    "code": "039",
+    "name": "At Otegbola Village",
+    "registered2023": null
+   },
+   {
+    "code": "040",
+    "name": "Within Agbede Village",
+    "registered2023": null
+   },
+   {
+    "code": "041",
+    "name": "Within Agbede Village In Front Of Car Wash",
+    "registered2023": null
+   },
+   {
+    "code": "042",
+    "name": "In Front Of No. 15 Seriki Aro",
+    "registered2023": null
+   },
+   {
+    "code": "043",
+    "name": "Along Seriki Aro",
+    "registered2023": null
+   },
+   {
+    "code": "044",
+    "name": "Junction Of John Akinjide/Seriki Aro",
+    "registered2023": null
+   },
+   {
+    "code": "045",
+    "name": "Junction Of Sanu/Afariogun St.",
+    "registered2023": null
+   },
+   {
+    "code": "046",
+    "name": "Junction Of Ajao/Obanta",
+    "registered2023": null
+   },
+   {
+    "code": "047",
+    "name": "Open Space At Obanta St.",
+    "registered2023": null
+   },
+   {
+    "code": "048",
+    "name": "Junction Of Jacob Banjoko/Obey Ajasa St.",
+    "registered2023": null
+   },
+   {
+    "code": "049",
+    "name": "At Asogbon Bus-Stop",
+    "registered2023": null
+   },
+   {
+    "code": "050",
+    "name": "In Fornt Of No. 30 Oba Akran St.",
+    "registered2023": null
+   },
+   {
+    "code": "051",
+    "name": "Junction Of Illo/Ipodo",
+    "registered2023": null
+   },
+   {
+    "code": "052",
+    "name": "Along Fadeyi Aladura St.",
+    "registered2023": null
+   },
+   {
+    "code": "053",
+    "name": "Along Eleruwa St.",
+    "registered2023": null
+   },
+   {
+    "code": "054",
+    "name": "Open Space At Gbajobi St.",
+    "registered2023": null
+   },
+   {
+    "code": "055",
+    "name": "Behind Ikeja Youth Centre Oluwaleyimu",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA06",
+  "name": "Adekunle Village / Adeniyi Jones / Ogba",
+  "units": [
+   {
+    "code": "001",
+    "name": "Open Space At Muri Busari St. I",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Open Space At Muri Busari St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Open Space At Akinola Cole",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Adeniyi Jones Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Orimolade/Alh. Jimoh St.",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Open Space At Adeniyi Jones (Near Peniter)",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Along Adeniyi Jones",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Open Space At Efunleye St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Junction Of Alh. Jimoh/Badagry I",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "Junction Of Alh. Jimoh/Badagry Ii",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "Junction Of Odegbami/Efunleye St.",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "Junction Of Akinlaguda/Fatai Doerty",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Along Oyero Close",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Ogba Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Estate Pry. Sch. I",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Estate Pry. Sch. Ogba Ii",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Behinde Blk. 36 Ogba",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "At The Back Of Blk. 9 Ogba",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Beside Blk. 45 Ogba",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Ogba Grammar School",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "In Fornt Of Ogba Police Station I",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "In Fornt Of Ogba Police Station Ii",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Behind Ogba Police Station",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Open Space At Alh. Jimoh St.",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA07",
+  "name": "Oke-Ira / Aguda",
+  "units": [
+   {
+    "code": "001",
+    "name": "Along Akinola St. Aguda",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Along Oyatogun St.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Junction Of Ajayi/Folawewo St. I",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Ajayi/Folawewo St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Along Folawewo St.",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Junction Of Atinuke Mobolaji St.",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Along Atinuke St.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Along Shorinmade St. I",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Along Shorinmade St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "Junction Of Fadeyi/Muyibi St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "Junction Of Orekupolati/Okunowo St.",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 5 Oladoyinbo St. I",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "In Front Of No. 5 Oladoyinbo St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "In Front Of No. 30 Oladoyinbo St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Junction Of Amudatu/Kola David I",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Junction Of Amudatu/Kola David Ii",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Olanipekun/Otuyelu St.",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Along Fadeyi St. I",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Along Fadeyi St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Along Ogunsola St. I",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Along Adedoyin St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Along Adedoyin St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Junction Of Tunde Gabby/Osaye I",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Junction Of Tunde Gabby/Osaye Ii",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Along Osaye St. I",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Along Osaye St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "Junction Of Shonola/Isheri Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "Along Shonola St. I",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "Along Shonola St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "Junction Of Ondo/Ajayi Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "031",
+    "name": "Junction Of Aboaba/Ajayi",
+    "registered2023": null
+   },
+   {
+    "code": "032",
+    "name": "Junction Of Ajayi/Adesina",
+    "registered2023": null
+   },
+   {
+    "code": "033",
+    "name": "Along Adesina St.",
+    "registered2023": null
+   },
+   {
+    "code": "034",
+    "name": "Along Irepodun St.",
+    "registered2023": null
+   },
+   {
+    "code": "035",
+    "name": "Along Osayemi St.",
+    "registered2023": null
+   },
+   {
+    "code": "036",
+    "name": "In Front Of No. 100 Ayo Alabi St. I",
+    "registered2023": null
+   },
+   {
+    "code": "037",
+    "name": "In Front Of No. 100 Ayo Alabi St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "038",
+    "name": "Along Ifesowopo St.",
+    "registered2023": null
+   },
+   {
+    "code": "039",
+    "name": "Along Sunmonu St.",
+    "registered2023": null
+   },
+   {
+    "code": "040",
+    "name": "Junction Of Ologun/Otunba St.",
+    "registered2023": null
+   },
+   {
+    "code": "041",
+    "name": "Along Ayanleye St.",
+    "registered2023": null
+   },
+   {
+    "code": "042",
+    "name": "Along Fadahunsi St.",
+    "registered2023": null
+   },
+   {
+    "code": "043",
+    "name": "Oke Ira Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "044",
+    "name": "Junction Of Modinatu/Irebawa",
+    "registered2023": null
+   },
+   {
+    "code": "045",
+    "name": "Junction Of Lawson/Oyediran",
+    "registered2023": null
+   },
+   {
+    "code": "046",
+    "name": "Along Ayo Alabi St. In Front Of Shopping Centre I",
+    "registered2023": null
+   },
+   {
+    "code": "047",
+    "name": "Along Ayo Alabi St. In Front Of Shopping Centre Ii",
+    "registered2023": null
+   },
+   {
+    "code": "048",
+    "name": "In Front Of No. 52/54 Ayo Alabi",
+    "registered2023": null
+   },
+   {
+    "code": "049",
+    "name": "Junction Of Babatunde/Olaniyan",
+    "registered2023": null
+   },
+   {
+    "code": "050",
+    "name": "Junction Of Morenike/Adediran St.",
+    "registered2023": null
+   },
+   {
+    "code": "051",
+    "name": "Junction Of Bayo Adeyemo/Ogundele",
+    "registered2023": null
+   },
+   {
+    "code": "052",
+    "name": "Along Bayo Adeyemo St.",
+    "registered2023": null
+   },
+   {
+    "code": "053",
+    "name": "Along Ogunsola St.",
+    "registered2023": null
+   },
+   {
+    "code": "054",
+    "name": "At Middle Of Adesina St.",
+    "registered2023": null
+   },
+   {
+    "code": "055",
+    "name": "Along Fadunsi St.",
+    "registered2023": null
+   },
+   {
+    "code": "056",
+    "name": "Open Space At Ayo Alabi St.",
+    "registered2023": null
+   },
+   {
+    "code": "057",
+    "name": "Junction Of Aboaba/Ajayi",
+    "registered2023": null
+   },
+   {
+    "code": "058",
+    "name": "In Fornt Of Cherubim & Seraphim Church, Celestial Avenue Power Line",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA08",
+  "name": "Onigbongbo",
+  "units": [
+   {
+    "code": "001",
+    "name": "Along Olorunsola St.",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Within Mosafejo Vill.",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Junction Of Iya Oloye/Araromi St.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Fashola/Iya Oloye St.",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Ibadiaran/Omolake St. I",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Junction Of Ibadiaran/Omolake St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Junction Of Aina Eleko/Olaide Benson",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "In Front Of No. 1 Alh. Irawo St.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Community Hall",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "Along Ijaola St.",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "Beside Onigbongbo B/Stop Ajegunle",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 1B Adekunle St.",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "In Front Of No. 3 Adekunle Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "In Front Of No. 6 Adekunle Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "In Front Of No. 9 Adekunle Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Open Space At Nepa Trans. St. Fajuyi Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Abieywu Amasin/Adekunle Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "In Front Of No. 39B Adekunle Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Opp. G.R.A. Pry. Sch. Fajuyi - I",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Opp. G.R.A. Pry. Sch. Fajuyi - Ii",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Opp. Glorified Acad. Sec. Sch. Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Opp. C.G.S.S. Res (Mech. W/Shop) Fajuyi",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Junction Of Fajuyt/Oduduwa Way",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "In Fornt Of New No. 37",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Opp. No. 39 Fajuyi Rd. I",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Opp. No. 39 Fajuyi Rd. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "Junction Of Oladipo Bateye/Fajuyi Rd.",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "Along Araromi St.",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "Community Hall Onigbongbo",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "Junction Of Aina Eleko/Olaide Benson St.",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA09",
+  "name": "GRA / Police Barracks",
+  "units": [
+   {
+    "code": "001",
+    "name": "Police Station Gate Reside Adebayo Nidogas",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "In Front Of Fed. Min. Of Works/Housing Gate B/Anthony",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "In Front Of Blk. A Police Barr.",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Beside Penson Office Gate Police Barr. I",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Beside Penson Office Gate Police Barr. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Beside Works Gate Police Barracks",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "In Fornt Of Blk. 3 Police Barr. Behinde Force H.Q.",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Beside Magistrate Court Comp.",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "In Fornt Of Old Secretariat Gate Oba Akinjobi St.",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "In Fornt Of No. 1, Ogunbiyi Village",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "In Front Of Church Of Christ Of Nig. Opp. Blk. 3 P/Barracks",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "Ikeja High School",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "G.R.A. Pry. Sch.",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Junction Of Esugbayi/Ayoola Coker St.",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "Lagos State Pub. Service Club, Sobo Arobiodu",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "Open Space At No. 29 Ladoke Akinola",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Isaac John/Oba Docemo St.",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Along Oba Docemo St.",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Along Oduduwa Way",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "In Fornt Of No. 78 Oduduwa Crescent Opp/Amusement Park) I",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "In Fornt Of No. 78 Oduduwa Crescent Opp/Amusement Park) Ii",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Junction Of Remi Fanikayode/Sasegbon St.",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "In Fornt Of Blk. A Police Barracks, Ikeja",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "In Front Of National Directorate Of Employment, Isaac John St.",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "In Front Of Old Secretariat Mosque Oba Akinjobi",
+    "registered2023": null
+   }
+  ]
+ },
+ {
+  "code": "RA10",
+  "name": "Wasimi / Opebi / Allen",
+  "units": [
+   {
+    "code": "001",
+    "name": "Bola Mem. Pry. Sch. Mobolaji Bank Anthony I",
+    "registered2023": null
+   },
+   {
+    "code": "002",
+    "name": "Bola Mem. Pry. Sch. Mobolaji Bank Anthony Ii",
+    "registered2023": null
+   },
+   {
+    "code": "003",
+    "name": "Within Pol. Barracks Troop Bank Anthony Way",
+    "registered2023": null
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Moshood Abiola/Toyin St. I",
+    "registered2023": null
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Moshood Abiola/Toyin St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "006",
+    "name": "Opp. Oshoppey Plaza Allen Avenue",
+    "registered2023": null
+   },
+   {
+    "code": "007",
+    "name": "Opebi Pry. School",
+    "registered2023": null
+   },
+   {
+    "code": "008",
+    "name": "Junction Of Allen Avenue/Sholanke St. I",
+    "registered2023": null
+   },
+   {
+    "code": "009",
+    "name": "Junction Of Allen Avenue/Sholanke St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "010",
+    "name": "End Of Igbasan St. I",
+    "registered2023": null
+   },
+   {
+    "code": "011",
+    "name": "End Of Igbasan St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "012",
+    "name": "In Front Of No. 12 Osho St.",
+    "registered2023": null
+   },
+   {
+    "code": "013",
+    "name": "Opebi Grammar School Ajanaku St. I",
+    "registered2023": null
+   },
+   {
+    "code": "014",
+    "name": "Opebi Grammar School Ajanaku St. Ii",
+    "registered2023": null
+   },
+   {
+    "code": "015",
+    "name": "In Front Of 1St Foundation Hospital",
+    "registered2023": null
+   },
+   {
+    "code": "016",
+    "name": "In Fornt Of No. 66 Opebi Road",
+    "registered2023": null
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Irewole/Joseph St.",
+    "registered2023": null
+   },
+   {
+    "code": "018",
+    "name": "Along Irewole St.",
+    "registered2023": null
+   },
+   {
+    "code": "019",
+    "name": "Junction Of Bola Ajibola/Bamisile St.",
+    "registered2023": null
+   },
+   {
+    "code": "020",
+    "name": "Junction Of Omolara/Agbaoku St.",
+    "registered2023": null
+   },
+   {
+    "code": "021",
+    "name": "Open Space At Abiola St.",
+    "registered2023": null
+   },
+   {
+    "code": "022",
+    "name": "Beside 1A Ikorodu Road",
+    "registered2023": null
+   },
+   {
+    "code": "023",
+    "name": "Wasimi Community School I",
+    "registered2023": null
+   },
+   {
+    "code": "024",
+    "name": "Wasimi Community School Ii",
+    "registered2023": null
+   },
+   {
+    "code": "025",
+    "name": "Community Pry. School",
+    "registered2023": null
+   },
+   {
+    "code": "026",
+    "name": "Within L.S.D.P.C.",
+    "registered2023": null
+   },
+   {
+    "code": "027",
+    "name": "In Fornt Of Flat 19-20 Estate I",
+    "registered2023": null
+   },
+   {
+    "code": "028",
+    "name": "In Fornt Of Flat 19-20 Estate Ii",
+    "registered2023": null
+   },
+   {
+    "code": "029",
+    "name": "At Afolabi Aina Street",
+    "registered2023": null
+   },
+   {
+    "code": "030",
+    "name": "At Opebi Grammar School Ajanaku St.",
+    "registered2023": null
+   }
+  ]
+ }
+]
