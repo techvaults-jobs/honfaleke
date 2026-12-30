@@ -1,11 +1,11 @@
 import { defineRailway, github, postgres, project, service, volume } from "railway/iac";
 
 export default defineRailway(() => {
-  const Postgres = postgres("Postgres", { region: "us-west2" });
-  Postgres.deploy = { multiRegionConfig: { "us-west2": { numReplicas: 1 } } };
+  const Postgres = postgres("Postgres", { region: "europe-west4" });
+  Postgres.deploy = { multiRegionConfig: { "europe-west4": { numReplicas: 1 } } };
   Postgres.networking = { privateNetworkEndpoint: "postgres" };
-  const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "us-west2", sizeMB: 5000 });
-  const webVolume = volume("web-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "us-west2", sizeMB: 5000 });
+  const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "europe-west4-drams3a", sizeMB: 5000 });
+  const webVolume = volume("web-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "europe-west4", sizeMB: 5000 });
   const web = service("web", {
     source: github("techvaults-jobs/honfaleke", { branch: "main", checkSuites: false }),
     // Release gate: schema valid, types, production build. A failure stops
@@ -15,7 +15,7 @@ export default defineRailway(() => {
     start: "npm run deploy:start",
     healthcheck: "/api/health",
     healthcheckTimeout: 300,
-    replicas: { "us-west2": 1 },
+    replicas: { "europe-west4": 1 },
     volumeMounts: { "/data": webVolume },
   });
 
