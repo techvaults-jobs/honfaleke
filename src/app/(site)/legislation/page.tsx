@@ -23,7 +23,7 @@ export default function Legislation() {
       />
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="grid gap-10 overflow-hidden rounded-[2rem] border border-border bg-card lg:grid-cols-2">
+        <div className="grid gap-10 overflow-hidden rounded-[2rem] border border-border bg-card lg:grid-cols-2 [&>*]:min-w-0">
           <div className="relative min-h-80">
             <Image src={chamber} alt="Hon. Faleke speaking at an official meeting" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover object-[center_25%]" placeholder="blur" />
           </div>
@@ -47,11 +47,11 @@ export default function Legislation() {
           {LEGISLATION.slice(1).map((w, i) => {
             const Icon = ICON[w.kind];
             return (
-              <Reveal key={w.title} delay={(i % 2) * 80} className="flex gap-5 rounded-2xl border border-border bg-card p-6">
+              <Reveal key={w.title} delay={(i % 2) * 80} className="flex min-w-0 gap-4 rounded-2xl border border-border bg-card p-5 sm:gap-5 sm:p-6">
                 <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-900 text-gold-400"><Icon className="size-5" /></span>
                 <div className="min-w-0">
                   <p className="font-mono text-[11px] font-bold tracking-wider text-sky-500 uppercase">{w.kind}</p>
-                  <h3 className="mt-1 font-display text-xl font-semibold text-brand-900">{w.title}</h3>
+                  <h3 className="mt-1 font-display text-xl font-semibold break-words text-brand-900">{w.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{w.body}</p>
                   <SourceLink source={w.source} className="mt-3" />
                 </div>

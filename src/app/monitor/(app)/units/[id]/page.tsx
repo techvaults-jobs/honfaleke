@@ -79,7 +79,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
         <KpiTile icon={Ban} label="Rejected" value={fmt(unit.rejected)} sub="void ballots" tone="warning" />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <section className="card p-5">
           <h2 className="font-semibold">Running count</h2>
           <p className="mb-3 text-sm text-muted-foreground">Each dot is a report from the agent. Hover for the time and number.</p>

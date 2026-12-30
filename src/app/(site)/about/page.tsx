@@ -45,7 +45,7 @@ export default function About() {
         }
       />
 
-      <section className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
+      <section className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] [&>*]:min-w-0">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-brand-900">
             <Image src={portrait} alt="Hon. Abiodun James Faleke" fill sizes="(min-width:1024px) 420px, 100vw" className="object-cover object-[55%_top]" placeholder="blur" />

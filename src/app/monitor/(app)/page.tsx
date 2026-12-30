@@ -108,7 +108,7 @@ export default async function Overview() {
         <KpiTile icon={Ban} label="Rejected" value={fmt(t.rejected)} sub="void ballots" tone="warning" />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr] [&>*]:min-w-0">
         <Card className="overflow-hidden">
           <CardHeader title="Wards" description="Ranked by votes counted. Bars show the split for and against." action={<Link href={`${base}/units`} className="text-sm font-medium text-primary hover:underline">All units</Link>} />
           <WardBoard wards={wards} base={base} />
@@ -146,7 +146,7 @@ export default async function Overview() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Latest updates" description="Newest first" />
           <ol className="divide-y divide-border">

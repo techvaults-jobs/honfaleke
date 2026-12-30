@@ -18,7 +18,7 @@ export function CorrectionForm({ pollingUnitId }: { pollingUnitId: string }) {
         ))}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-64 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <label className="label text-xs" htmlFor="note">Reason</label>
           <input id="note" name="note" required minLength={3} placeholder="e.g. Agent phoned in at 2:40pm" className="input" />
         </div>

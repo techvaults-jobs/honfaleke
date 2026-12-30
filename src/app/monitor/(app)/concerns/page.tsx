@@ -76,7 +76,7 @@ export default async function Concerns({ searchParams }: { searchParams: Promise
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px] [&>*]:min-w-0">
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
             <nav className="flex flex-wrap gap-1.5" aria-label="Filter concerns">
