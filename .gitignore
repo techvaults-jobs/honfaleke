@@ -8,3 +8,6 @@ uploads
 next-env.d.ts
 .DS_Store
 .uploads
+
+# original high-res photos (optimised copies live in public/images)
+new-images/

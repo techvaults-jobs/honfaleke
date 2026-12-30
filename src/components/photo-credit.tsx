@@ -36,9 +36,3 @@ export const CREDITS = {
   patrol: { author: "Oritsetsemaye Jemide", source: commons("Ikeja_Lagos.jpg") },
   busStop: { author: "Kaizenify", source: commons("Ikeja_Along.jpg"), licence: "Public domain" },
 } satisfies Record<string, Credit>;
-
-/** Portraits are press photographs until the office supplies its own. */
-export const PORTRAIT_CREDITS = {
-  portrait: { outlet: "Echo News", url: "https://echonews.ng/faleke-transforms-ikeja-with-constituency-projects/" },
-  chamber: { outlet: "Daily Post Nigeria, via Gazette", url: "https://gazettengr.com/faleke-distributes-empowerment-items-patrol-vehicles-others-to-constituents/" },
-};

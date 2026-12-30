@@ -1,11 +1,13 @@
 import { Award, Briefcase, GraduationCap, Landmark } from "lucide-react";
 import Image from "next/image";
-import { CREDITS, PhotoCredit, PORTRAIT_CREDITS } from "@/components/photo-credit";
+import { CREDITS, PhotoCredit } from "@/components/photo-credit";
 import { Reveal } from "@/components/site/motion";
 import { PageHero, SectionHead, SourceLink } from "@/components/site/parts";
 import { PROFILE, SOURCES, TIMELINE } from "@/content/record";
 import eyo from "../../../../public/images/ikeja-eyo-monument.webp";
-import portrait from "../../../../public/images/faleke-portrait.webp";
+import convocation from "../../../../public/images/faleke-convocation.webp";
+import portrait from "../../../../public/images/faleke-cream.webp";
+import thoughtful from "../../../../public/images/faleke-thoughtful.webp";
 
 export const metadata = {
   title: "About",
@@ -46,12 +48,8 @@ export default function About() {
       <section className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-brand-900">
-            <Image src={portrait} alt="Hon. Abiodun James Faleke" fill sizes="(min-width:1024px) 420px, 100vw" className="object-cover object-top" placeholder="blur" />
+            <Image src={portrait} alt="Hon. Abiodun James Faleke" fill sizes="(min-width:1024px) 420px, 100vw" className="object-cover object-[55%_top]" placeholder="blur" />
           </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            Photo:{" "}
-            <a href={PORTRAIT_CREDITS.portrait.url} target="_blank" rel="noreferrer" className="underline">{PORTRAIT_CREDITS.portrait.outlet}</a>
-          </p>
           <dl className="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
             {FACTS.map(([k, v]) => (
               <div key={k} className="flex gap-4 px-5 py-3 text-sm">
@@ -79,6 +77,15 @@ export default function About() {
             </p>
           </div>
           <SourceLink source={SOURCES.wikipedia} className="mt-4" />
+
+          <div className="mt-10 grid grid-cols-5 gap-3">
+            <figure className="relative col-span-3 aspect-[4/3] overflow-hidden rounded-2xl bg-brand-900">
+              <Image src={thoughtful} alt="Hon. Faleke listening during a sitting" fill sizes="(min-width:1024px) 400px, 60vw" className="object-cover object-[35%_center]" placeholder="blur" />
+            </figure>
+            <figure className="relative col-span-2 overflow-hidden rounded-2xl bg-brand-900">
+              <Image src={convocation} alt="Hon. Faleke in academic robes holding a plaque at a convocation" fill sizes="(min-width:1024px) 270px, 40vw" className="object-cover object-top" placeholder="blur" />
+            </figure>
+          </div>
 
           <div className="mt-14 grid gap-4 sm:grid-cols-2">
             {PILLARS.map(({ Icon, title, items }, i) => (

@@ -12,12 +12,26 @@ import airport from "../../../public/images/ikeja-airport.webp";
 import bridge from "../../../public/images/ikeja-bridge.webp";
 import canoe from "../../../public/images/ikeja-canoe-monument.webp";
 import cityMall from "../../../public/images/ikeja-city-mall.webp";
-import computerVillage from "../../../public/images/ikeja-computer-village.webp";
+import banquet from "../../../public/images/faleke-banquet.webp";
 import chamber from "../../../public/images/faleke-chamber.webp";
+import committee from "../../../public/images/faleke-committee.webp";
+import handshake from "../../../public/images/faleke-handshake.webp";
+import meeting from "../../../public/images/faleke-meeting.webp";
+import orderPaper from "../../../public/images/faleke-order-paper.webp";
 import portrait from "../../../public/images/faleke-portrait.webp";
+import publicEvent from "../../../public/images/faleke-public-event.webp";
+import smiling from "../../../public/images/faleke-smiling.webp";
 
 const FEATURED = ["light-up-ikeja", "ojodu-police-station", "ict-centres", "fish-farming", "medical-outreach-2021", "transformers"];
 const UNITS = wards.reduce((n, w) => n + w.units.length, 0);
+
+const GALLERY = [
+  { img: committee, alt: "Hon. Faleke speaking at a committee sitting", label: "In committee", big: true, pos: "object-[center_30%]" },
+  { img: smiling, alt: "Hon. Faleke smiling in the House chamber", label: "On the floor of the House", pos: "object-top" },
+  { img: meeting, alt: "Hon. Faleke speaking at an official meeting", label: "At official meetings", pos: "object-[center_25%]" },
+  { img: banquet, alt: "Hon. Faleke applauding at a dinner event", label: "Among colleagues", pos: "object-center" },
+  { img: handshake, alt: "Hon. Faleke in a formal handshake", label: "Official engagements", pos: "object-[center_25%]" },
+];
 
 export default function Home() {
   const featured = FEATURED.map((s) => PROJECTS.find((p) => p.slug === s)!);
@@ -62,8 +76,8 @@ export default function Home() {
 
           <div className="relative mx-auto w-full max-w-md">
             <div className="relative aspect-[4/5] overflow-hidden rounded-t-[12rem] rounded-b-3xl border-[6px] border-gold-500/90 bg-brand-800 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.7)]">
-              <Image src={chamber} alt="Hon. Abiodun James Faleke in the House of Representatives chamber" fill priority sizes="(min-width:1024px) 440px, 90vw" className="object-cover object-[60%_center]" placeholder="blur" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-950 via-brand-950/70 to-transparent p-6 pt-20">
+              <Image src={chamber} alt="Hon. Abiodun James Faleke in the House of Representatives chamber" fill priority sizes="(min-width:1024px) 440px, 90vw" className="object-cover object-[45%_center]" placeholder="blur" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-950 via-brand-950/70 to-transparent p-6 pt-20 pb-14">
                 <ApcMark size={34} className="mb-3" />
                 <p className="font-display text-2xl font-semibold">Abiodun James Faleke</p>
                 <p className="text-sm text-white/75">Member, House of Representatives</p>
@@ -110,18 +124,21 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
         <SectionHead eyebrow="One mandate, two arenas" title={<>At home in Ikeja. <span className="text-sky-500">Trusted with the nation&apos;s purse.</span></>} />
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          <Reveal className="group relative isolate min-h-[26rem] overflow-hidden rounded-3xl bg-brand-900 p-8 text-white">
-            <Image src={computerVillage} alt="" fill sizes="(min-width:1024px) 50vw, 100vw" className="-z-20 object-cover opacity-45 transition-transform duration-700 group-hover:scale-105" placeholder="blur" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/20" />
-            <MapPin className="size-8 text-gold-400" />
-            <h3 className="mt-28 font-display text-4xl font-semibold">In Ikeja</h3>
+          <Reveal className="group relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-3xl bg-brand-900 p-8 text-white">
+            <Image src={publicEvent} alt="Hon. Faleke at a public address in Lagos" fill sizes="(min-width:1024px) 50vw, 100vw" className="-z-20 object-cover object-[88%_top] opacity-80 transition-transform duration-700 group-hover:scale-105" placeholder="blur" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/60 to-transparent" />
+            <MapPin className="absolute top-8 left-8 size-8 text-gold-400" />
+            <h3 className="font-display text-4xl font-semibold">In Ikeja</h3>
             <p className="mt-3 max-w-md text-white/80">Street lights on thousands of poles, transformers, classrooms and ICT centres, a rebuilt Ojodu police station, free medical outreaches and skills with start-up grants.</p>
             <Link href="/record" className="mt-6 inline-flex items-center gap-2 font-bold text-gold-300 hover:text-gold-400">Open the ledger <ArrowRight className="size-4" /></Link>
-            <PhotoCredit {...CREDITS.computerVillage} className="absolute right-4 bottom-3" />
           </Reveal>
           <Reveal delay={120} className="relative overflow-hidden rounded-3xl border border-border bg-card p-8">
+            <div className="relative -mx-8 -mt-8 mb-8 aspect-[16/8] overflow-hidden">
+              <Image src={orderPaper} alt="Hon. Faleke reading the Order Paper in the House of Representatives" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover object-[center_30%]" placeholder="blur" />
+              <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
+            </div>
             <Building2 className="size-8 text-sky-500" />
-            <h3 className="mt-6 font-display text-4xl font-semibold text-brand-900">In the chamber</h3>
+            <h3 className="mt-4 font-display text-4xl font-semibold text-brand-900">In the chamber</h3>
             <p className="mt-3 text-muted-foreground">Chairman of the House Committee on Finance since July 2019, the committee that handles revenue, tax and the country&apos;s fiscal framework.</p>
             <ul className="mt-6 divide-y divide-border border-y border-border">
               {LEGISLATION.slice(0, 3).map((w) => (
@@ -158,12 +175,27 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Gallery */}
+      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <SectionHead eyebrow="In the room" title={<>Where the work <span className="text-sky-500">gets done.</span></>} lead="In committee, on the floor of the House and at the table with the people Ikeja needs on its side." />
+        <div className="mt-12 grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[14rem] lg:grid-cols-4">
+          {GALLERY.map((g, i) => (
+            <Reveal key={g.label} delay={i * 60} className={`group relative overflow-hidden rounded-2xl bg-brand-900 ${g.big ? "col-span-2 row-span-2" : ""}`}>
+              <Image src={g.img} alt={g.alt} fill sizes={g.big ? "(min-width:1024px) 50vw, 100vw" : "(min-width:1024px) 25vw, 50vw"} className={`object-cover ${g.pos} transition-transform duration-700 group-hover:scale-105`} placeholder="blur" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-950/90 to-transparent p-4 pt-12">
+                <p className={`font-semibold text-white ${g.big ? "font-display text-2xl" : "text-sm"}`}>{g.label}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* Quote */}
       <section className="relative isolate overflow-hidden bg-brand-900 py-24 text-white">
         <Ribbon className="absolute top-8 -left-40 -z-10 w-[700px] opacity-30" />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.7fr_1.3fr]">
           <Reveal className="relative mx-auto aspect-square w-64 overflow-hidden rounded-full border-4 border-gold-500 sm:w-72">
-            <Image src={portrait} alt="Hon. Abiodun James Faleke" fill sizes="288px" className="object-cover object-top" placeholder="blur" />
+            <Image src={portrait} alt="Hon. Abiodun James Faleke" fill sizes="288px" className="object-cover object-[center_20%]" placeholder="blur" />
           </Reveal>
           <Reveal delay={120}>
             <Quote className="size-12 text-gold-500" />

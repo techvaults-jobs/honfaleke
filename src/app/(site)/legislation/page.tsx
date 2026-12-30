@@ -1,10 +1,9 @@
 import { FileText, Gavel, Landmark, Megaphone } from "lucide-react";
 import Image from "next/image";
-import { PORTRAIT_CREDITS } from "@/components/photo-credit";
 import { Reveal } from "@/components/site/motion";
 import { PageHero, SectionHead, SourceLink } from "@/components/site/parts";
 import { LEGISLATION, SOURCES, type Work } from "@/content/record";
-import chamber from "../../../../public/images/faleke-chamber.webp";
+import chamber from "../../../../public/images/faleke-meeting.webp";
 
 export const metadata = {
   title: "In the Chamber",
@@ -26,10 +25,7 @@ export default function Legislation() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
         <div className="grid gap-10 overflow-hidden rounded-[2rem] border border-border bg-card lg:grid-cols-2">
           <div className="relative min-h-80">
-            <Image src={chamber} alt="Hon. Faleke in the House of Representatives chamber" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" placeholder="blur" />
-            <a href={PORTRAIT_CREDITS.chamber.url} target="_blank" rel="noreferrer" className="absolute right-3 bottom-2 text-[10px] text-white/80 underline">
-              Photo: {PORTRAIT_CREDITS.chamber.outlet}
-            </a>
+            <Image src={chamber} alt="Hon. Faleke speaking at an official meeting" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover object-[center_25%]" placeholder="blur" />
           </div>
           <div className="p-8 lg:py-12 lg:pr-12">
             <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">Landmark · March 2025</p>

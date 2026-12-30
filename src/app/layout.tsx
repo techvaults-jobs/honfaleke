@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: "Hon. Abiodun James Faleke · Ikeja Federal Constituency", template: "%s · Hon. Abiodun Faleke" },
   description:
     "Member, House of Representatives for Ikeja Federal Constituency since 2011 and Chairman, House Committee on Finance. His record across Ikeja, Ojodu and Onigbongbo, and his 2027 campaign.",
-  openGraph: { type: "website", siteName: "Hon. Abiodun James Faleke", images: ["/images/faleke-chamber.webp"] },
+  openGraph: { type: "website", siteName: "Hon. Abiodun James Faleke", images: ["/images/og-faleke.jpg"] },
 };
 
 export const viewport: Viewport = { themeColor: "#0a1c38", width: "device-width", initialScale: 1 };

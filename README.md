@@ -14,7 +14,7 @@ Set `FIELD_HOST` / `MONITOR_HOST` to serve the two apps on their own subdomains 
 
 All biography, project, legislative and press content is in [`src/content/record.ts`](src/content/record.ts). Every project, figure and milestone carries the public source it came from (Wikipedia, the National Assembly profile, national newspapers, House records), and the site links to it. Add new entries the same way: **no claim without a source**. The campaign office should send its own project register and photographs to extend the ledger.
 
-Photos of Ikeja are openly licensed from Wikimedia Commons and credited on the page (`src/components/photo-credit.tsx`). The two portraits are press photographs (credited) until the office supplies official high-resolution photos.
+Photos of Ikeja are openly licensed from Wikimedia Commons and credited on the page (`src/components/photo-credit.tsx`). Photos of Hon. Faleke were supplied by the campaign and are stored as optimised copies in `public/images/faleke-*.webp`.
 
 ## Polling units
 
