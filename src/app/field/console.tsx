@@ -296,6 +296,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       <ResultHero unit={unit} now={now} online={online} live={live} />
 
       <div className="space-y-3 px-4 pt-3">
+        <VotersCard key={`${unit.registered}-${unit.accredited}`} unit={unit} send={send} />
         {waiting > 0 && (
           <div className="flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-3 text-sm text-warning">
             <CloudOff className="size-5 shrink-0" />
@@ -323,7 +324,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       </div>
 
       <div ref={panel} className="scroll-mt-2 px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-        {tab === "count" && <LiveCount key={`${unit.registered}-${unit.accredited}-${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
+        {tab === "count" && <LiveCount key={`${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
       </div>
 
@@ -420,18 +421,6 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
           </div>
         </div>
 
-        <dl className="grid grid-cols-3 divide-x divide-border border-t border-border bg-muted/40 text-center">
-          {[
-            ["Registered", fmt(unit.registered)],
-            ["Accredited", fmt(unit.accredited)],
-            ["Turnout", turnout(unit) != null ? `${turnout(unit)}%` : "—"],
-          ].map(([k, v]) => (
-            <div key={k} className="px-2 py-2.5">
-              <dt className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">{k}</dt>
-              <dd className="mt-0.5 text-base font-black text-foreground tabular-nums">{v}</dd>
-            </div>
-          ))}
-        </dl>
 
       </div>
     </section>
@@ -440,19 +429,25 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
 
 /* ---------- Guided next step ---------- */
 
+function focusField(id: string) {
+  const el = document.getElementById(id) as HTMLInputElement | null;
+  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  el?.focus({ preventScroll: true });
+}
+
 function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null; hasSheet: boolean; go: (t: Tab, kind?: string) => void }) {
   const counted = unit.votesFor != null || unit.votesAgainst != null;
   const quietMin = unit.lastReportAt && now != null ? Math.round((now - new Date(unit.lastReportAt).getTime()) / 60_000) : 0;
 
-  let s: { tone: "gold" | "green" | "warn"; Icon: LucideIcon; title: string; body: string; cta: string; to: Tab; kind?: string };
+  let s: { tone: "gold" | "green" | "warn"; Icon: LucideIcon; title: string; body: string; cta: string; to: Tab; kind?: string; field?: "registered" | "accredited" };
   if (unit.isFinal && !hasSheet)
     s = { tone: "gold", Icon: Camera, title: "Last step: picture of the result sheet", body: "Take a clear, straight picture of the signed result sheet (EC8A).", cta: "Take the picture", to: "photo", kind: "RESULT_SHEET" };
   else if (unit.isFinal)
     s = { tone: "green", Icon: CheckCircle2, title: "All done. Well done!", body: "Your final count and result sheet are with the situation room. Send an I-Report if anything else happens.", cta: "Send an I-Report", to: "photo" };
   else if (unit.registered == null && !counted)
-    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the total number of registered voters from the INEC register pasted at your polling unit.", cta: "Enter registered voters", to: "count" };
+    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the total number of registered voters from the INEC register pasted at your polling unit into the box above.", cta: "Enter registered voters", to: "count", field: "registered" };
   else if (unit.accredited == null && !counted)
-    s = { tone: "gold", Icon: Users, title: "Next: accredited voters", body: "Send how many people BVAS has accredited so far. Update it as the number grows.", cta: "Enter accredited voters", to: "count" };
+    s = { tone: "gold", Icon: Users, title: "Next: accredited voters", body: "Type how many people BVAS has accredited so far in the box above. Update it as the number grows.", cta: "Enter accredited voters", to: "count", field: "accredited" };
   else if (!counted)
     s = { tone: "gold", Icon: Vote, title: "Now: send the count", body: "When counting starts, send the votes for Faleke and against. Then update every 5–10 minutes.", cta: "Open the count", to: "count" };
   else if (quietMin >= UPDATE_EVERY_MIN)
@@ -475,7 +470,7 @@ function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null;
           <p className="mt-0.5 text-sm text-muted-foreground">{s.body}</p>
         </div>
       </div>
-      <button onClick={() => go(s.to, s.kind)} className={cn(tones.btn, "mt-3.5 w-full")}>
+      <button onClick={() => (s.field ? focusField(s.field) : go(s.to, s.kind))} className={cn(tones.btn, "mt-3.5 w-full")}>
         {s.cta} <ArrowRight className="size-4" />
       </button>
     </section>
@@ -589,67 +584,76 @@ function VoterField({ id, Icon, label, hint, value, onChange, previous }: { id: 
   );
 }
 
-function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
-  const prevFor = unit.votesFor ?? 0, prevAgainst = unit.votesAgainst ?? 0;
+/** Registered and accredited voters, on the home screen under the score. */
+function VotersCard({ unit, send }: { unit: Unit; send: SendFn }) {
   const [registered, setRegistered] = useState(unit.registered != null ? String(unit.registered) : "");
   const [accredited, setAccredited] = useState(unit.accredited != null ? String(unit.accredited) : "");
+  const [busy, setBusy] = useState(false);
+  const reg = toNum(registered), acc = toNum(accredited);
+  const changed = (reg != null && reg !== unit.registered) || (acc != null && acc !== unit.accredited);
+  const pct = turnout({ registered: reg ?? unit.registered, accredited: acc ?? unit.accredited });
+  const votes = (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0);
+
+  async function submit() {
+    const checks: string[] = [];
+    const r = reg ?? unit.registered, a = acc ?? unit.accredited;
+    if (r != null && a != null && a > r) checks.push(`Accredited (${fmt(a)}) is more than registered (${fmt(r)}).`);
+    if (a != null && votes > a) checks.push(`Accredited (${fmt(a)}) is less than the votes you have counted (${fmt(votes)}).`);
+    if (acc != null && unit.accredited != null && acc < unit.accredited) checks.push(`Accredited is lower than the ${fmt(unit.accredited)} you sent before. It normally only goes up.`);
+    if (checks.length && !confirm(`Please check:\n\n• ${checks.join("\n• ")}\n\nSave anyway?`)) return;
+    setBusy(true);
+    await send({ ...(reg != null && { registered: reg }), ...(acc != null && { accredited: acc }) });
+    setBusy(false);
+  }
+
+  return (
+    <section className="card overflow-hidden" aria-label="Voters at this unit">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <p className="flex items-center gap-2 text-sm font-bold text-brand-900"><Users className="size-4 text-primary" /> Voters at this unit</p>
+        {pct != null && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums", pct > 100 ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary")}>{pct}% turnout</span>}
+      </div>
+      <div className="divide-y divide-border">
+        <VoterField id="registered" Icon={ClipboardList} label="Registered voters" hint="Total on the INEC register at the unit" value={registered} onChange={setRegistered} previous={unit.registered} />
+        <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Accredited on BVAS so far" value={accredited} onChange={setAccredited} previous={unit.accredited} />
+      </div>
+      {changed && (
+        <div className="px-4 pb-4">
+          <button onClick={submit} disabled={busy} className={cn("btn-primary", "h-12 w-full rounded-2xl text-base")}>
+            <Send className="size-4" /> {busy ? "Saving…" : "Save voter numbers"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
+  const prevFor = unit.votesFor ?? 0, prevAgainst = unit.votesAgainst ?? 0;
   const [forV, setFor] = useState(String(prevFor));
   const [against, setAgainst] = useState(String(prevAgainst));
   const [busy, setBusy] = useState(false);
   const [final, setFinal] = useState(false);
   const f = toNum(forV) ?? 0, a = toNum(against) ?? 0;
-  const reg = toNum(registered), acc = toNum(accredited);
-  const votesChanged = f !== prevFor || a !== prevAgainst;
-  const votersChanged = (reg != null && reg !== unit.registered) || (acc != null && acc !== unit.accredited);
-  const counted = unit.votesFor != null || unit.votesAgainst != null;
-  // Before counting starts an agent may only have the voter numbers; don't record a 0–0 count for them.
-  const sendVotes = counted || votesChanged || final;
-  const pct = turnout({ registered: reg, accredited: acc });
+  const changed = f !== prevFor || a !== prevAgainst;
+  const fresh = unit.votesFor == null && unit.votesAgainst == null;
 
   async function submit() {
     const checks: string[] = [];
-    if (reg != null && acc != null && acc > reg) checks.push(`Accredited (${fmt(acc)}) is more than registered (${fmt(reg)}).`);
-    if (sendVotes && acc != null && f + a > acc) checks.push(`For + against (${fmt(f + a)}) is more than accredited voters (${fmt(acc)}).`);
-    const drops = [f < prevFor && "For", a < prevAgainst && "Against", acc != null && unit.accredited != null && acc < unit.accredited && "Accredited"].filter(Boolean);
-    if (drops.length) checks.push(`${drops.join(" and ")} is lower than what you sent before. These numbers normally only go up.`);
-    if (final && (reg == null || acc == null)) checks.push(`${[reg == null && "Registered", acc == null && "Accredited"].filter(Boolean).join(" and ")} voters is empty. The final result should include it.`);
+    if (unit.accredited != null && f + a > unit.accredited) checks.push(`For + against (${fmt(f + a)}) is more than accredited voters (${fmt(unit.accredited)}).`);
+    const drops = [f < prevFor && "For", a < prevAgainst && "Against"].filter(Boolean);
+    if (drops.length) checks.push(`${drops.join(" and ")} is lower than what you sent before. Counts normally only go up.`);
+    if (final && (unit.registered == null || unit.accredited == null))
+      checks.push(`${[unit.registered == null && "Registered", unit.accredited == null && "Accredited"].filter(Boolean).join(" and ")} voters is empty. Fill it in on the home screen under the score.`);
     if (checks.length && !confirm(`Please check:\n\n• ${checks.join("\n• ")}\n\nSend anyway?`)) return;
     if (final && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?`)) return;
     setBusy(true);
-    await send(
-      { ...(reg != null && { registered: reg }), ...(acc != null && { accredited: acc }), ...(sendVotes && { votesFor: f, votesAgainst: a }) },
-      final ? { isFinal: true } : {},
-    );
+    await send({ votesFor: f, votesAgainst: a }, final ? { isFinal: true } : {});
     setBusy(false);
   }
 
-  const nothing = !sendVotes && reg == null && acc == null;
-  const label = busy
-    ? "Sending…"
-    : final
-      ? `Send final count · ${fmt(f)} vs ${fmt(a)}`
-      : !sendVotes
-        ? nothing ? "Enter a number first" : "Send voter numbers"
-        : votesChanged || votersChanged || !counted
-          ? `Send count · ${fmt(f)} vs ${fmt(a)}`
-          : "No change · send again";
-
   return (
     <div className="space-y-3">
-      <PanelTitle Icon={Users} title="Voters at this unit" body="Copy registered voters from the INEC register. Update accredited voters from BVAS as it grows." />
-      <div className="card divide-y divide-border overflow-hidden">
-        <VoterField id="registered" Icon={ClipboardList} label="Registered voters" hint="Total on the INEC register at the unit" value={registered} onChange={setRegistered} previous={unit.registered} />
-        <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Accredited on BVAS so far" value={accredited} onChange={setAccredited} previous={unit.accredited} />
-        {pct != null && (
-          <p className={cn("px-4 py-2.5 text-sm", pct > 100 ? "bg-danger-soft font-semibold text-danger" : "bg-muted/50 text-muted-foreground")}>
-            Turnout: <b className="text-foreground tabular-nums">{pct}%</b>{pct > 100 && " · accredited cannot be more than registered"}
-          </p>
-        )}
-      </div>
-
-      <div className="pt-4">
-        <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
-      </div>
+      <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
       <Stepper label="For Faleke (APC)" value={forV} onChange={setFor} tone="for" previous={prevFor} />
       <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} />
       {unit.isFinal ? (
@@ -664,9 +668,9 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
         </label>
       )}
       <SendBar>
-        <button onClick={submit} disabled={busy || nothing} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
+        <button onClick={submit} disabled={busy} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
           <Send className="size-5" />
-          {label}
+          {busy ? "Sending…" : final ? `Send final count · ${fmt(f)} vs ${fmt(a)}` : changed || fresh ? `Send count · ${fmt(f)} vs ${fmt(a)}` : "No change · send again"}
         </button>
       </SendBar>
     </div>
