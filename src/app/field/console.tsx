@@ -114,11 +114,6 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   const closeSheet = useCallback(() => setSheet(null), []);
   const [queued, setQueued] = useState({ reports: 0, photos: 0 });
   const [photoKind, setPhotoKind] = useState("GENERAL");
-  // Ticking "final count" locks every number until it is sent or unticked;
-  // after a final count, numbers stay locked unless the agent corrects it.
-  const [finalTicked, setFinalTicked] = useState(false);
-  const [correcting, setCorrecting] = useState(false);
-  const locked = finalTicked || (unit.isFinal && !correcting);
   const flushing = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -215,7 +210,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   function go(t: Tab, kind?: string) {
     if (kind) setPhotoKind(kind);
     setTab(t);
-    requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    // The count lives on the home screen; I-Report opens below it.
+    requestAnimationFrame(() => (t === "count" ? document.getElementById("live-count") : panel.current)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   // Header bell and push notifications link to #inbox / #concern.
@@ -309,7 +305,6 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       <ResultHero unit={unit} now={now} online={online} live={live} />
 
       <div className="space-y-3 px-4 pt-3">
-        <VotersCard key={`${unit.registered}-${unit.accredited}`} unit={unit} send={send} locked={locked} lockReason={finalTicked ? "ticked" : "final"} />
         {waiting > 0 && (
           <div className="flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-3 text-sm text-warning">
             <CloudOff className="size-5 shrink-0" />
@@ -320,6 +315,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
             <button onClick={flush} className="rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-white">Retry</button>
           </div>
         )}
+        <Tally key={`${unit.votesFor}-${unit.votesAgainst}-${unit.isFinal}`} unit={unit} send={send} />
         <NextStep unit={unit} now={now} hasSheet={hasSheet} go={go} />
         <QuickActions unread={unread.length} go={(t) => setSheet(t)} />
         {concerns.length > 0 && (
@@ -337,15 +333,6 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       </div>
 
       <div ref={panel} className="scroll-mt-2 px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-        {tab === "count" && <LiveCount
-            key={`${unit.votesFor}-${unit.votesAgainst}-${unit.isFinal}`}
-            unit={unit}
-            send={send}
-            final={finalTicked}
-            setFinal={setFinalTicked}
-            correcting={correcting}
-            setCorrecting={setCorrecting}
-          />}
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
       </div>
 
@@ -462,21 +449,19 @@ function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null;
   const counted = unit.votesFor != null || unit.votesAgainst != null;
   const quietMin = unit.lastReportAt && now != null ? Math.round((now - new Date(unit.lastReportAt).getTime()) / 60_000) : 0;
 
-  let s: { tone: "gold" | "green" | "warn"; Icon: LucideIcon; title: string; body: string; cta: string; to: Tab; kind?: string; field?: "registered" | "accredited" };
+  let s: { tone: "gold" | "green" | "warn"; Icon: LucideIcon; title: string; body: string; cta: string; to: Tab; kind?: string; field?: "registered" };
   if (unit.isFinal && !hasSheet)
     s = { tone: "gold", Icon: Camera, title: "Last step: picture of the result sheet", body: "Take a clear, straight picture of the signed result sheet (EC8A).", cta: "Take the picture", to: "photo", kind: "RESULT_SHEET" };
   else if (unit.isFinal)
     s = { tone: "green", Icon: CheckCircle2, title: "All done. Well done!", body: "Your final count and result sheet are with the situation room. Send an I-Report if anything else happens.", cta: "Send an I-Report", to: "photo" };
   else if (unit.registered == null && !counted)
-    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the total number of registered voters from the INEC register pasted at your polling unit into the box above.", cta: "Enter registered voters", to: "count", field: "registered" };
-  else if (unit.accredited == null && !counted)
-    s = { tone: "gold", Icon: Users, title: "Next: accredited voters", body: "Type how many people BVAS has accredited so far in the box above. Update it as the number grows.", cta: "Enter accredited voters", to: "count", field: "accredited" };
+    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the total number of registered voters from the INEC register pasted at your polling unit.", cta: "Enter registered voters", to: "count", field: "registered" };
   else if (!counted)
-    s = { tone: "gold", Icon: Vote, title: "Now: send the count", body: "When counting starts, send the votes for Faleke and against. Then update every 5–10 minutes.", cta: "Open the count", to: "count" };
+    s = { tone: "gold", Icon: Vote, title: "Now: send the count", body: "As people vote, send the votes for Faleke and against. Accredited voters fills in by itself. Update every 5–10 minutes.", cta: "Open the count", to: "count" };
   else if (quietMin >= UPDATE_EVERY_MIN)
     s = { tone: "warn", Icon: AlertTriangle, title: `Time for an update: ${quietMin} min since your last send`, body: "Send the total so far, even if nothing has changed.", cta: "Update the count", to: "count" };
   else
-    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the total every 5–10 minutes. When counting ends, check the accredited number, tick “final count” and send.", cta: "Update the count", to: "count" };
+    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the total every 5–10 minutes. When counting ends, tick “final count” and send.", cta: "Update the count", to: "count" };
 
   const tones = {
     gold: { box: "border-gold-500/50 bg-gold-100/70", chip: "bg-gold-500 text-brand-950", btn: "btn-primary" },
@@ -609,109 +594,71 @@ function VoterField({ id, Icon, label, hint, value, onChange, previous, disabled
   );
 }
 
-/** Registered and accredited voters, on the home screen under the score. */
-function VotersCard({ unit, send, locked, lockReason }: { unit: Unit; send: SendFn; locked: boolean; lockReason: "ticked" | "final" }) {
-  const [registered, setRegistered] = useState(unit.registered != null ? String(unit.registered) : "");
-  const [accredited, setAccredited] = useState(unit.accredited != null ? String(unit.accredited) : "");
-  const [busy, setBusy] = useState(false);
-  const reg = toNum(registered), acc = toNum(accredited);
-  const r = reg ?? unit.registered, a = acc ?? unit.accredited;
-  const votes = (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0);
-  const changed = (reg != null && reg !== unit.registered) || (acc != null && acc !== unit.accredited);
-  const pct = turnout({ registered: r, accredited: a });
-
-  // The same rules the server applies, shown as the agent types.
-  const regError = reg != null && reg > REGISTER_MAX ? `Too high. A polling unit has at most ${fmt(REGISTER_MAX)} registered voters.` : reg === 0 ? "Registered voters cannot be 0." : null;
-  const accError =
-    acc != null && r != null && acc > r ? `Cannot be more than registered voters (${fmt(r)}).`
-    : acc != null && acc > REGISTER_MAX ? `Too high. At most ${fmt(REGISTER_MAX)}.`
-    : acc != null && votes > acc ? `Cannot be less than the votes already counted (${fmt(votes)}).`
-    : null;
-
-  async function submit() {
-    const checks: string[] = [];
-    const exp = unit.expectedRegistered;
-    if (reg != null && reg !== unit.registered && exp && Math.abs(reg - exp) > Math.max(100, exp * 0.3))
-      checks.push(`The 2023 INEC register for this unit had ${fmt(exp)} voters, and you typed ${fmt(reg)}.`);
-    if (acc != null && unit.accredited != null && acc < unit.accredited) checks.push(`Accredited is lower than the ${fmt(unit.accredited)} you sent before. It normally only goes up.`);
-    if (checks.length && !confirm(`Please check:\n\n• ${checks.join("\n• ")}\n\nIs the number correct?`)) return;
-    setBusy(true);
-    await send({ ...(reg != null && { registered: reg }), ...(acc != null && { accredited: acc }) });
-    setBusy(false);
-  }
-
-  return (
-    <section className="card overflow-hidden" aria-label="Voters at this unit">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <p className="flex items-center gap-2 text-sm font-bold text-brand-900"><Users className="size-4 text-primary" /> Voters at this unit</p>
-        {locked ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground"><Lock className="size-3" /> Locked</span>
-        ) : (
-          pct != null && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums", pct > 100 ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary")}>{pct}% turnout</span>
-        )}
-      </div>
-      <div className="divide-y divide-border">
-        <VoterField id="registered" Icon={ClipboardList} label="Registered voters" hint={unit.expectedRegistered ? `INEC register (2023 had ${fmt(unit.expectedRegistered)})` : "Total on the INEC register at the unit"} value={registered} onChange={setRegistered} previous={unit.registered} disabled={locked} error={locked ? null : regError} />
-        <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Accredited on BVAS so far" value={accredited} onChange={setAccredited} previous={unit.accredited} disabled={locked} error={locked ? null : accError} />
-      </div>
-      {locked ? (
-        <p className="border-t border-border bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground">
-          {lockReason === "ticked" ? "Locked while “final count” is ticked. Untick it to change these numbers." : "Locked: the final count has been sent. Use “Correct a mistake” on the count to change them."}
-        </p>
-      ) : (
-        changed && (
-          <div className="px-4 pb-4">
-            <button onClick={submit} disabled={busy || !!regError || !!accError} className={cn("btn-primary", "h-12 w-full rounded-2xl text-base disabled:bg-muted disabled:text-muted-foreground")}>
-              <Send className="size-4" /> {busy ? "Saving…" : regError || accError ? "Fix the number above" : "Save voter numbers"}
-            </button>
-          </div>
-        )
-      )}
-    </section>
-  );
-}
-
-function LiveCount({
-  unit,
-  send,
-  final,
-  setFinal,
-  correcting,
-  setCorrecting,
-}: {
-  unit: Unit;
-  send: SendFn;
-  final: boolean;
-  setFinal: (v: boolean) => void;
-  correcting: boolean;
-  setCorrecting: (v: boolean) => void;
-}) {
+/**
+ * Voters at this unit, then the live count, on the home screen. Voters are
+ * accredited and vote straight away, so accredited voters is always the live
+ * count (for + against) and is not typed in.
+ */
+function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
   const prevFor = unit.votesFor ?? 0, prevAgainst = unit.votesAgainst ?? 0;
+  const [registered, setRegistered] = useState(unit.registered != null ? String(unit.registered) : "");
   const [forV, setFor] = useState(String(prevFor));
   const [against, setAgainst] = useState(String(prevAgainst));
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"registered" | "count" | null>(null);
+  // Ticking "final count" locks every number until it is sent or unticked;
+  // after a final count they stay locked unless the agent corrects it.
+  const [final, setFinal] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
+
   const f = toNum(forV) ?? 0, a = toNum(against) ?? 0;
+  const accredited = f + a;
+  const reg = toNum(registered);
+  const r = reg ?? unit.registered;
+  const savedVotes = prevFor + prevAgainst;
+  const regChanged = reg != null && reg !== unit.registered;
   const changed = f !== prevFor || a !== prevAgainst;
   const fresh = unit.votesFor == null && unit.votesAgainst == null;
   const finalSent = unit.isFinal && !correcting;
+  const locked = final || finalSent;
   const sendingFinal = final || correcting;
-  const limit = unit.accredited ?? REGISTER_MAX;
-  const tooMany = f + a > limit;
-  const votersMissing = unit.registered == null || unit.accredited == null;
+  const pct = turnout({ registered: r, accredited });
+
+  // The same rules the server applies, shown as the agent types.
+  const regError = reg == null ? null : reg > REGISTER_MAX ? `Too high. At most ${fmt(REGISTER_MAX)}.` : reg === 0 ? "Registered voters cannot be 0." : reg < savedVotes ? `Cannot be less than the votes already sent (${fmt(savedVotes)}).` : null;
+  const tooMany = accredited > (r ?? REGISTER_MAX);
+
+  async function confirmRegistered() {
+    const exp = unit.expectedRegistered;
+    if (!regChanged || !exp || Math.abs(reg! - exp) <= Math.max(100, exp * 0.3)) return true;
+    return confirm(`The 2023 INEC register for this unit had ${fmt(exp)} voters, and you typed ${fmt(reg)}.\n\nIs the number correct?`);
+  }
+
+  async function saveRegistered() {
+    if (!(await confirmRegistered())) return;
+    setBusy("registered");
+    // Accredited always follows the votes already sent.
+    await send({ registered: reg!, accredited: savedVotes });
+    setBusy(null);
+  }
 
   function cancelCorrection() {
     setFor(String(prevFor));
     setAgainst(String(prevAgainst));
+    setRegistered(unit.registered != null ? String(unit.registered) : "");
     setCorrecting(false);
   }
 
   async function submit() {
     const drops = [f < prevFor && "For", a < prevAgainst && "Against"].filter(Boolean);
     if (drops.length && !sendingFinal && !confirm(`${drops.join(" and ")} is lower than what you sent before. Counts normally only go up. Send anyway?`)) return;
-    if (sendingFinal && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?\n\nRegistered ${fmt(unit.registered)} · Accredited ${fmt(unit.accredited)}`)) return;
-    setBusy(true);
-    const ok = await send({ votesFor: f, votesAgainst: a }, sendingFinal ? { isFinal: true } : {});
-    setBusy(false);
+    if (!(await confirmRegistered())) return;
+    if (sendingFinal && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?\n\nRegistered ${fmt(r)} · Accredited ${fmt(accredited)}`)) return;
+    setBusy("count");
+    const ok = await send(
+      { ...(regChanged && { registered: reg! }), votesFor: f, votesAgainst: a, accredited },
+      sendingFinal ? { isFinal: true } : {},
+    );
+    setBusy(null);
     if (ok && sendingFinal) {
       setFinal(false);
       setCorrecting(false);
@@ -720,53 +667,99 @@ function LiveCount({
 
   return (
     <div className="space-y-3">
-      <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
-      <Stepper label="For Faleke (APC)" value={forV} onChange={setFor} tone="for" previous={prevFor} disabled={final || finalSent} />
-      <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} disabled={final || finalSent} />
-      {tooMany && (
-        <div role="alert" className="flex gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-          <p>
-            {unit.accredited != null ? (
-              <><b>For + against ({fmt(f + a)}) is more than accredited voters ({fmt(unit.accredited)}).</b> Check the numbers, or update accredited voters on the home screen first.</>
-            ) : (
-              <><b>For + against ({fmt(f + a)}) is too high.</b> A polling unit has at most {fmt(REGISTER_MAX)} voters.</>
-            )}
-          </p>
+      <section className="card overflow-hidden" aria-label="Voters at this unit">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+          <p className="flex items-center gap-2 text-sm font-bold text-brand-900"><Users className="size-4 text-primary" /> Voters at this unit</p>
+          {locked ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground"><Lock className="size-3" /> Locked</span>
+          ) : (
+            pct != null && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums", pct > 100 ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary")}>{pct}% turnout</span>
+          )}
         </div>
-      )}
-      {finalSent ? (
-        <div className="rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
-          <p className="flex gap-3"><Lock className="mt-0.5 size-5 shrink-0 text-for" /><span><b>Final count sent. All numbers are locked.</b> Change them only if you made a mistake.</span></p>
-          <button onClick={() => setCorrecting(true)} className="mt-3 h-11 w-full rounded-xl border-2 border-for/30 bg-card font-bold text-brand-900 active:scale-[0.99]">Correct a mistake</button>
+        <div className="divide-y divide-border">
+          <VoterField
+            id="registered"
+            Icon={ClipboardList}
+            label="Registered voters"
+            hint={unit.expectedRegistered ? `INEC register (2023 had ${fmt(unit.expectedRegistered)})` : "Total on the INEC register at the unit"}
+            value={registered}
+            onChange={setRegistered}
+            previous={unit.registered}
+            disabled={locked}
+            error={locked ? null : regError}
+          />
+          <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Fills in by itself: for + against" value={String(accredited)} onChange={() => {}} previous={null} disabled />
         </div>
-      ) : correcting ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-warning/40 bg-warning-soft p-3.5 text-sm text-warning">
-          <span><b>Correcting the final count.</b> Fix the numbers, then send.</span>
-          <button onClick={cancelCorrection} className="shrink-0 rounded-lg bg-card px-3 py-1.5 text-xs font-bold text-foreground">Cancel</button>
-        </div>
-      ) : votersMissing ? (
-        <div className="rounded-2xl border-2 border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
-          <p>To send the <b className="text-foreground">final count</b>, first save registered and accredited voters on the home screen.</p>
-          <button onClick={() => focusField(unit.registered == null ? "registered" : "accredited")} className="mt-2 font-bold text-primary">Enter voter numbers →</button>
-        </div>
-      ) : (
-        <label className={cn("flex items-start gap-3 rounded-2xl border-2 border-border bg-card p-4 text-sm font-medium has-[:checked]:border-for has-[:checked]:bg-brand-50", tooMany && "opacity-60")}>
-          <input type="checkbox" checked={final} disabled={tooMany} onChange={(e) => setFinal(e.target.checked)} className="mt-0.5 size-5 accent-[#1769c2]" />
-          <span>
-            Counting has finished. This is the <b>final count</b> from the result sheet.
-            {final && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-for"><Lock className="size-3" /> All numbers are locked. Untick to change them.</span>}
-          </span>
-        </label>
-      )}
-      {!finalSent && (
-        <SendBar>
-          <button onClick={submit} disabled={busy || tooMany} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
-            <Send className="size-5" />
-            {busy ? "Sending…" : tooMany ? "Fix the numbers first" : correcting ? `Send corrected final count · ${fmt(f)} vs ${fmt(a)}` : final ? `Send final count · ${fmt(f)} vs ${fmt(a)}` : changed || fresh ? `Send count · ${fmt(f)} vs ${fmt(a)}` : "No change · send again"}
-          </button>
-        </SendBar>
-      )}
+        {regChanged && !locked && !correcting && (
+          <div className="px-4 pb-4">
+            <button onClick={saveRegistered} disabled={!!busy || !!regError} className={cn("btn-primary", "h-12 w-full rounded-2xl text-base disabled:bg-muted disabled:text-muted-foreground")}>
+              <Send className="size-4" /> {busy === "registered" ? "Saving…" : regError ? "Fix the number above" : "Save registered voters"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <div id="live-count" className="scroll-mt-4 space-y-3 pt-2">
+        <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
+        <Stepper label="For Faleke (APC)" value={forV} onChange={setFor} tone="for" previous={prevFor} disabled={locked} />
+        <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} disabled={locked} />
+        {tooMany && (
+          <div role="alert" className="flex gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+            <p>
+              {r != null ? (
+                <><b>For + against ({fmt(accredited)}) is more than registered voters ({fmt(r)}).</b> Check the numbers.</>
+              ) : (
+                <><b>For + against ({fmt(accredited)}) is too high.</b> At most {fmt(REGISTER_MAX)}.</>
+              )}
+            </p>
+          </div>
+        )}
+        {finalSent ? (
+          <div className="rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
+            <p className="flex gap-3"><Lock className="mt-0.5 size-5 shrink-0 text-for" /><span><b>Final count sent. All numbers are locked.</b> Change them only if you made a mistake.</span></p>
+            <button onClick={() => setCorrecting(true)} className="mt-3 h-11 w-full rounded-xl border-2 border-for/30 bg-card font-bold text-brand-900 active:scale-[0.99]">Correct a mistake</button>
+          </div>
+        ) : correcting ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-warning/40 bg-warning-soft p-3.5 text-sm text-warning">
+            <span><b>Correcting the final count.</b> Fix the numbers, then send.</span>
+            <button onClick={cancelCorrection} className="shrink-0 rounded-lg bg-card px-3 py-1.5 text-xs font-bold text-foreground">Cancel</button>
+          </div>
+        ) : r == null ? (
+          <div className="rounded-2xl border-2 border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
+            <p>To send the <b className="text-foreground">final count</b>, first enter registered voters above.</p>
+            <button onClick={() => focusField("registered")} className="mt-2 font-bold text-primary">Enter registered voters →</button>
+          </div>
+        ) : (
+          <label className={cn("flex items-start gap-3 rounded-2xl border-2 border-border bg-card p-4 text-sm font-medium has-[:checked]:border-for has-[:checked]:bg-brand-50", (tooMany || !!regError) && "opacity-60")}>
+            <input type="checkbox" checked={final} disabled={tooMany || !!regError} onChange={(e) => setFinal(e.target.checked)} className="mt-0.5 size-5 accent-[#1769c2]" />
+            <span>
+              Counting has finished. This is the <b>final count</b> from the result sheet.
+              {final && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-for"><Lock className="size-3" /> All numbers are locked. Untick to change them.</span>}
+            </span>
+          </label>
+        )}
+        {!finalSent && (
+          <SendBar>
+            <button onClick={submit} disabled={!!busy || tooMany || !!regError || (fresh && !changed && !sendingFinal)} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
+              <Send className="size-5" />
+              {busy === "count"
+                ? "Sending…"
+                : tooMany || regError
+                  ? "Fix the numbers first"
+                  : correcting
+                    ? `Send corrected final count · ${fmt(f)} vs ${fmt(a)}`
+                    : final
+                      ? `Send final count · ${fmt(f)} vs ${fmt(a)}`
+                      : fresh && !changed
+                        ? "Enter the votes first"
+                        : changed || fresh
+                          ? `Send count · ${fmt(f)} vs ${fmt(a)}`
+                          : "No change · send again"}
+            </button>
+          </SendBar>
+        )}
+      </div>
     </div>
   );
 }
