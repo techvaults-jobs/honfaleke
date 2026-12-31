@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Each Railway build gets its own id, so a page left open from an older
+  // build does a full reload on its next navigation instead of failing.
+  deploymentId: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12) || undefined,
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },

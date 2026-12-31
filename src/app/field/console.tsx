@@ -30,6 +30,7 @@ import { InstallApp } from "@/components/install-app";
 import { alertSound, PushToggle, useLiveStream } from "@/components/live";
 import { fmt, REGISTER_MAX, type Figures } from "@/lib/figures";
 import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
+import { reloadIfOutdated } from "@/lib/stale";
 import { cn } from "@/lib/utils";
 import { markAnnouncementsRead, replyAsAgent, submitConcern, submitPhoto, submitReport, type ConcernInput, type ReportInput } from "./actions";
 import { ConcernWizard, ContactList, InboxPanel, MyConcerns, QuickActions, Sheet, UrgentOverlay, type ConcernItem, type Contact, type InboxItem } from "./messages";
@@ -135,7 +136,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
         if (!res.ok) toast.error(`A saved concern could not be sent: ${res.error}`);
         concernsLeft.shift();
         sent++;
-      } catch {
+      } catch (err) {
+        if (reloadIfOutdated(err)) return;
         break;
       }
     }
@@ -147,7 +149,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
         if (!res.ok) toast.error(`A saved report could not be sent: ${res.error}`);
         left.shift();
         sent++;
-      } catch {
+      } catch (err) {
+        if (reloadIfOutdated(err)) return; // the saved reports send after the reload
         break; // still offline
       }
     }
@@ -160,7 +163,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
           if (res?.error) toast.error(`A saved picture could not be sent: ${res.error}`);
           await removePhoto(p.clientId);
           sent++;
-        } catch {
+        } catch (err) {
+          if (reloadIfOutdated(err)) return;
           break;
         }
       }
@@ -193,10 +197,11 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       toast.success(extra.isFinal ? "Final result sent. Thank you!" : `Sent at ${time(input.capturedAt)}. The situation room can see it now.`);
       router.refresh();
       return true;
-    } catch {
+    } catch (err) {
       const items = [...readOutbox(), input];
       writeOutbox(items);
       setQueued((q) => ({ ...q, reports: items.length }));
+      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your count is saved and will send by itself."), true;
       toast.warning("No network. Saved on this phone. It will send by itself when network returns.");
       return true;
     }
@@ -272,9 +277,10 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       if (!res.ok) return toast.error(res.error), false;
       toast.success("Concern sent. The situation room has been alerted.");
       router.refresh();
-    } catch {
+    } catch (err) {
       writeOutbox([...readOutbox<ConcernInput>(CONCERN_OUTBOX), input], CONCERN_OUTBOX);
       setQueued((q) => ({ ...q, reports: q.reports + 1 }));
+      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your concern is saved and will send by itself."), true;
       toast.warning("No network. Concern saved on this phone; it sends by itself when network returns. If it is urgent, call now.");
     }
     return true;
@@ -286,7 +292,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       if (!res.ok) return toast.error(res.error ?? "Could not send"), false;
       router.refresh();
       return true;
-    } catch {
+    } catch (err) {
+      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… please send your reply again."), false;
       toast.error("No network. Try again when you have network.");
       return false;
     }
@@ -840,11 +847,12 @@ function IReport({
         done();
         onSent();
       }
-    } catch {
+    } catch (err) {
       try {
         await saveOffline(item);
-        toast.warning("No network. Picture saved on this phone. It will send by itself when network returns.");
         done();
+        if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your picture is saved and will send by itself.");
+        toast.warning("No network. Picture saved on this phone. It will send by itself when network returns.");
       } catch {
         toast.error("No network, and this phone could not save the picture. Press Send again when you have network.");
       }
