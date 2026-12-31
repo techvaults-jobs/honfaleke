@@ -6,7 +6,6 @@ import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
 import { announcementsFor } from "@/lib/messaging";
-import { pushPublicKey } from "@/lib/push";
 import { logoutAgent } from "./actions";
 import { FieldConsole } from "./console";
 
@@ -118,7 +117,6 @@ export default async function FieldHome() {
           messages: c.messages.map((m) => ({ id: m.id, body: m.body, at: m.createdAt.toISOString(), mine: m.fromAgentId === agent.id, isEvent: m.isEvent, by: m.fromAdmin?.name ?? (m.fromAgentId === agent.id ? "You" : "Situation room") })),
         }))}
         contacts={contacts.map((c) => ({ id: c.id, name: c.name, kind: c.kind, phone: c.phone, note: c.note }))}
-        pushKey={pushPublicKey()}
       />
     </main>
   );

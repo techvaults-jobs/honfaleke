@@ -1,7 +1,8 @@
 "use client";
 
 import { LogIn } from "lucide-react";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { SIGNED_OUT_KEY } from "@/components/live";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,17 @@ import { loginAdmin } from "../actions";
 
 export function AdminLoginForm() {
   const [state, action, pending] = useActionState(loginAdmin, undefined);
+  // Set when the live connection signed this device out (another device, the situation room…).
+  const [ended, setEnded] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const reason = sessionStorage.getItem(SIGNED_OUT_KEY);
+      if (reason) {
+        sessionStorage.removeItem(SIGNED_OUT_KEY);
+        setTimeout(() => setEnded(reason), 0);
+      }
+    } catch {}
+  }, []);
   return (
     <Card className="p-6 sm:p-7">
       <h2 className="text-xl font-bold text-brand-900">Sign in</h2>
@@ -34,6 +46,7 @@ export function AdminLoginForm() {
           <Label htmlFor="password">Password</Label>
           <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </div>
+        {ended && !state?.error && <Alert tone="warning">{ended} If this was not you, call the situation room now.</Alert>}
         {state?.error && <Alert tone="danger">{state.error}</Alert>}
         <Button disabled={pending} size="lg" className="w-full">
           <LogIn className="size-4" /> {pending ? "Signing in…" : "Sign in"}

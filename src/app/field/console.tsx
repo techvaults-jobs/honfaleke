@@ -16,7 +16,6 @@ import {
   Minus,
   Plus,
   Send,
-  Trophy,
   Users,
   Vote,
   Wifi,
@@ -27,7 +26,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InstallApp } from "@/components/install-app";
-import { alertSound, PushToggle, useLiveStream } from "@/components/live";
+import { alertSound, useLiveStream } from "@/components/live";
 import { fmt, REGISTER_MAX, type Figures } from "@/lib/figures";
 import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
 import { reloadIfOutdated } from "@/lib/stale";
@@ -102,9 +101,9 @@ type Tab = "count" | "photo";
 type Panel = null | "inbox" | "concern" | "concerns";
 type SendFn = (f: Partial<Figures>, extra?: { isFinal?: boolean; note?: string | null }) => Promise<boolean>;
 
-type Props = { unit: Unit; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[]; pushKey: string | null };
+type Props = { unit: Unit; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[] };
 
-export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey }: Props) {
+export function FieldConsole({ unit, photos, inbox, concerns, contacts }: Props) {
   const router = useRouter();
   const now = useNow();
   const online = useOnline();
@@ -232,6 +231,10 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   }, []);
 
   // Live messages from the situation room.
+  function refreshSpread(maxMs: number) {
+    setTimeout(() => router.refresh(), Math.random() * maxMs);
+  }
+
   const live = useLiveStream(
     "field",
     (e) => {
@@ -241,10 +244,13 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       } else if (e.type === "concern") {
         alertSound();
         toast.info(e.action === "message" ? "Situation room replied" : "Update on your concern", { description: e.body, action: { label: "Open", onClick: () => setSheet("concerns") } });
-      }
-      router.refresh();
+      } else return;
+      // A message to everyone reaches every phone at once: spread the page
+      // refreshes over a few seconds so 1,000+ phones do not hit the server together.
+      refreshSpread(e.type === "announcement" ? 6000 : 500);
     },
-    () => router.refresh(),
+    // After a server restart every phone reconnects together; spread those too.
+    () => refreshSpread(10_000),
   );
 
   const unread = inbox.filter((m) => !m.read);
@@ -328,7 +334,6 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
             <span className="text-sm font-bold text-primary">View</span>
           </button>
         )}
-        <PushToggle app="field" publicKey={pushKey} variant="card" />
         <InstallApp />
       </div>
 
@@ -367,14 +372,12 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
 const turnout = (f: Pick<Figures, "registered" | "accredited">) => (f.registered && f.accredited != null ? Math.round((f.accredited / f.registered) * 1000) / 10 : null);
 
 function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | null; online: boolean; live: "connecting" | "live" | "offline" }) {
-  // The agent's live counts go to the situation room; this card shows the
-  // votes only once the final count has been sent.
-  const f = unit.isFinal ? (unit.votesFor ?? 0) : 0, a = unit.isFinal ? (unit.votesAgainst ?? 0) : 0;
-  const total = f + a;
-  const share = total ? Math.round((f / total) * 1000) / 10 : null;
-  const lead = f - a;
+  // Agents see the voter totals they recorded, not the vote split, so they
+  // stay focused on sending updates. Accredited follows the votes sent.
+  const accredited = unit.votesFor != null || unit.votesAgainst != null ? (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0) : unit.accredited;
+  const pct = turnout({ registered: unit.registered, accredited });
   const status = unit.isFinal
-    ? { label: "Final", cls: "bg-gold-500 text-brand-950", Icon: CheckCircle2 }
+    ? { label: "Final sent", cls: "bg-gold-500 text-brand-950", Icon: CheckCircle2 }
     : unit.lastReportAt
       ? { label: "Reporting", cls: "bg-for/15 text-for", Icon: Vote }
       : { label: "Not started", cls: "bg-muted text-muted-foreground", Icon: Clock };
@@ -400,38 +403,23 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
 
         <div className="grid grid-cols-2 divide-x divide-border">
           <div className="p-4">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-for" /> For Faleke</p>
-            <p className={cn("mt-1 text-[42px] leading-none font-black tracking-tight tabular-nums", total ? "text-for" : "text-muted-foreground/40")}>{total ? fmt(f) : "—"}</p>
+            <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-for" /> Registered</p>
+            <p className={cn("mt-1 text-[38px] leading-none font-black tracking-tight tabular-nums", unit.registered != null ? "text-for" : "text-muted-foreground/40")}>{fmt(unit.registered)}</p>
           </div>
           <div className="p-4 text-right">
-            <p className="flex items-center justify-end gap-1.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Against <i className="size-2.5 rounded-sm bg-against" /></p>
-            <p className={cn("mt-1 text-[42px] leading-none font-black tracking-tight tabular-nums", total ? "text-against" : "text-muted-foreground/40")}>{total ? fmt(a) : "—"}</p>
+            <p className="flex items-center justify-end gap-1.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Accredited <i className="size-2.5 rounded-sm bg-against" /></p>
+            <p className={cn("mt-1 text-[38px] leading-none font-black tracking-tight tabular-nums", accredited != null ? "text-against" : "text-muted-foreground/40")}>{fmt(accredited)}</p>
           </div>
         </div>
 
         <div className="px-4 pb-4">
-          <div className="flex h-3 gap-[2px] overflow-hidden rounded-full bg-muted" role="img" aria-label={share != null ? `For ${share}%, against ${Math.round((100 - share) * 10) / 10}%` : "No count yet"}>
-            {total > 0 && (
-              <>
-                <div className="rounded-l-full bg-for transition-[width] duration-700" style={{ width: `${(f / total) * 100}%` }} />
-                <div className="flex-1 rounded-r-full bg-against" />
-              </>
-            )}
+          <div className="h-3 overflow-hidden rounded-full bg-for/15" role="img" aria-label={pct != null ? `Turnout ${pct}%` : "No figures yet"}>
+            {pct != null && <div className="h-full rounded-full bg-against transition-[width] duration-700" style={{ width: `${Math.min(100, pct)}%` }} />}
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            {total ? (
-              <span className={cn("inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold", lead > 0 ? "bg-success-soft text-success" : lead < 0 ? "bg-danger-soft text-danger" : "bg-muted text-foreground")}>
-                {lead > 0 && <Trophy className="size-4" />}
-                {lead > 0 ? `Leading by ${fmt(lead)}` : lead < 0 ? `Behind by ${fmt(-lead)}` : "Level"}
-              </span>
-            ) : (
-              <span className="text-sm text-muted-foreground">{unit.votesFor != null || unit.votesAgainst != null ? "Final votes show here after you send the final count" : "No count sent yet"}</span>
-            )}
-            {share != null && <span className="text-sm text-muted-foreground"><b className="text-lg text-foreground tabular-nums">{share}%</b> for us</span>}
-          </div>
+          <p className="mt-2.5 text-sm text-muted-foreground">
+            {pct != null ? <><b className="text-lg text-foreground tabular-nums">{pct}%</b> turnout so far</> : unit.registered == null ? "Enter registered voters below to begin" : "Accredited fills in from your live count"}
+          </p>
         </div>
-
-
       </div>
     </section>
   );
@@ -605,10 +593,10 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
   const [forV, setFor] = useState(String(prevFor));
   const [against, setAgainst] = useState(String(prevAgainst));
   const [busy, setBusy] = useState<"registered" | "count" | null>(null);
-  // Ticking "final count" locks every number until it is sent or unticked;
-  // after a final count they stay locked unless the agent corrects it.
+  // Ticking "final count" locks every number until it is sent or unticked.
+  // Once the final count is sent it stays locked; the back office corrects
+  // any mistake from its side.
   const [final, setFinal] = useState(false);
-  const [correcting, setCorrecting] = useState(false);
 
   const f = toNum(forV) ?? 0, a = toNum(against) ?? 0;
   const accredited = f + a;
@@ -618,9 +606,9 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
   const regChanged = reg != null && reg !== unit.registered;
   const changed = f !== prevFor || a !== prevAgainst;
   const fresh = unit.votesFor == null && unit.votesAgainst == null;
-  const finalSent = unit.isFinal && !correcting;
+  const finalSent = unit.isFinal;
   const locked = final || finalSent;
-  const sendingFinal = final || correcting;
+  const sendingFinal = final;
   const pct = turnout({ registered: r, accredited });
 
   // The same rules the server applies, shown as the agent types.
@@ -641,13 +629,6 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
     setBusy(null);
   }
 
-  function cancelCorrection() {
-    setFor(String(prevFor));
-    setAgainst(String(prevAgainst));
-    setRegistered(unit.registered != null ? String(unit.registered) : "");
-    setCorrecting(false);
-  }
-
   async function submit() {
     const drops = [f < prevFor && "For", a < prevAgainst && "Against"].filter(Boolean);
     if (drops.length && !sendingFinal && !confirm(`${drops.join(" and ")} is lower than what you sent before. Counts normally only go up. Send anyway?`)) return;
@@ -659,10 +640,7 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
       sendingFinal ? { isFinal: true } : {},
     );
     setBusy(null);
-    if (ok && sendingFinal) {
-      setFinal(false);
-      setCorrecting(false);
-    }
+    if (ok && sendingFinal) setFinal(false);
   }
 
   return (
@@ -690,7 +668,7 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
           />
           <VoterField id="accredited" Icon={Users} label="Accredited voters" hint="Fills in by itself: for + against" value={String(accredited)} onChange={() => {}} previous={null} disabled />
         </div>
-        {regChanged && !locked && !correcting && (
+        {regChanged && !locked && (
           <div className="px-4 pb-4">
             <button onClick={saveRegistered} disabled={!!busy || !!regError} className={cn("btn-primary", "h-12 w-full rounded-2xl text-base disabled:bg-muted disabled:text-muted-foreground")}>
               <Send className="size-4" /> {busy === "registered" ? "Saving…" : regError ? "Fix the number above" : "Save registered voters"}
@@ -716,14 +694,9 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
           </div>
         )}
         {finalSent ? (
-          <div className="rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
-            <p className="flex gap-3"><Lock className="mt-0.5 size-5 shrink-0 text-for" /><span><b>Final count sent. All numbers are locked.</b> Change them only if you made a mistake.</span></p>
-            <button onClick={() => setCorrecting(true)} className="mt-3 h-11 w-full rounded-xl border-2 border-for/30 bg-card font-bold text-brand-900 active:scale-[0.99]">Correct a mistake</button>
-          </div>
-        ) : correcting ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-warning/40 bg-warning-soft p-3.5 text-sm text-warning">
-            <span><b>Correcting the final count.</b> Fix the numbers, then send.</span>
-            <button onClick={cancelCorrection} className="shrink-0 rounded-lg bg-card px-3 py-1.5 text-xs font-bold text-foreground">Cancel</button>
+          <div className="flex gap-3 rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
+            <Lock className="mt-0.5 size-5 shrink-0 text-for" />
+            <p><b>Final count sent. All numbers are locked.</b> If something is wrong, call the situation room; they will correct it.</p>
           </div>
         ) : r == null ? (
           <div className="rounded-2xl border-2 border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
@@ -747,9 +720,7 @@ function Tally({ unit, send }: { unit: Unit; send: SendFn }) {
                 ? "Sending…"
                 : tooMany || regError
                   ? "Fix the numbers first"
-                  : correcting
-                    ? `Send corrected final count · ${fmt(f)} vs ${fmt(a)}`
-                    : final
+                  : final
                       ? `Send final count · ${fmt(f)} vs ${fmt(a)}`
                       : fresh && !changed
                         ? "Enter the votes first"

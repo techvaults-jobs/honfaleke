@@ -28,7 +28,14 @@ export function MonitorLive({ base, pushKey }: { base: string; pushKey: string |
   const state = useLiveStream(
     "monitor",
     (e) => {
-      if (e.type === "report") return refreshSoon();
+      if (e.type === "report" || e.type === "session" || e.type === "access") return refreshSoon();
+      if (e.type === "security") {
+        if (e.alert) {
+          alertSound(true);
+          toast.warning(e.alert, { action: { label: "Review", onClick: () => router.push(`${base}/security`) }, duration: 20_000 });
+        }
+        return refreshSoon();
+      }
       if (e.type !== "concern") return;
       const open = { label: "Open", onClick: () => router.push(`${base}/concerns/${e.id}`) };
       if (e.action === "new") {

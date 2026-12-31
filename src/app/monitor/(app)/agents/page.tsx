@@ -71,7 +71,10 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
               <tr key={a.id} className={a.status === "DISABLED" ? "opacity-55" : ""}>
                 <td className="px-4 py-2.5">
                   <p className="font-medium">{a.name}{a.status === "DISABLED" && " (disabled)"}</p>
-                  <p className="text-xs text-muted-foreground">{a.phone}{a.lockedUntil && a.lockedUntil > new Date() ? " · locked (wrong PINs)" : ""}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {a.phone}{a.lockedUntil && a.lockedUntil > new Date() ? " · locked (wrong PINs)" : ""}
+                    {canEdit && <> · <Link href={`${base}/security?agent=${a.id}`} className="text-primary hover:underline">Devices</Link></>}
+                  </p>
                 </td>
                 <td className="px-3 py-2.5">
                   {a.pollingUnit ? (

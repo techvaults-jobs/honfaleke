@@ -1,10 +1,10 @@
 "use server";
 
-import bcrypt from "bcryptjs";
+import { hashSecret, verifySecret } from "@/lib/hash";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { currentAdminSession, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { FIGURE_KEYS, parseCount, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
@@ -14,6 +14,7 @@ import { generatePin, hashPin } from "@/lib/pin";
 import { isWeakPin } from "@/lib/pin-rules";
 import { rateLimited } from "@/lib/ratelimit";
 import { recordReport } from "@/lib/reports";
+import { endSessions, logEvent, openSession, requestMeta } from "@/lib/security";
 import { clearSession, createSession } from "@/lib/session";
 import { resolveUnitRef } from "@/lib/unit-ref";
 
@@ -25,18 +26,29 @@ export async function loginAdmin(_: ActionState, form: FormData): Promise<Action
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (rateLimited(`admin-login:${ip}`, 10, 15 * 60_000) || rateLimited(`admin-login:${email}`, 10, 15 * 60_000))
+  if (rateLimited(`admin-login:${ip}`, 30, 15 * 60_000) || rateLimited(`admin-login:${email}`, 10, 15 * 60_000))
     return { error: "Too many attempts. Wait 15 minutes." };
   const user = await prisma.adminUser.findUnique({ where: { email } });
   // Compare even when the user is missing so timing does not reveal emails.
-  dummyHash ??= await bcrypt.hash("not-a-real-password", 12);
-  const ok = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
-  if (!user || !ok) return { error: "Email or password is not correct." };
-  await createSession("admin", user.id);
+  dummyHash ??= await hashSecret("not-a-real-password", "password");
+  const check = await verifySecret(password, user?.passwordHash ?? dummyHash);
+  const ok = !!user && check.ok;
+  if (!user || !ok) {
+    const meta = await requestMeta();
+    await logEvent("SIGN_IN_FAILED", { adminId: user?.id, device: meta.device, ip: meta.ip, detail: user ? "Back office: wrong password" : `Back office: unknown email ${email.slice(0, 80)}` });
+    return { error: "Email or password is not correct." };
+  }
+  if (check.upgrade) await prisma.adminUser.update({ where: { id: user.id }, data: { passwordHash: await hashSecret(password, "password") } });
+  await createSession("admin", user.id, await openSession("ADMIN", user.id));
   redirect((await getBase("monitor")) || "/");
 }
 
 export async function logoutAdmin() {
+  const s = await currentAdminSession();
+  if (s) {
+    await endSessions({ id: s.sessionId }, "Signed out");
+    await logEvent("SIGNED_OUT", { adminId: s.admin.id, sessionId: s.sessionId });
+  }
   await clearSession("admin");
   redirect(`${await getBase("monitor")}/login`);
 }
@@ -75,6 +87,8 @@ export async function resetAgentPin(_: ActionState, form: FormData): Promise<Act
   if (!agent) return { error: "Agent not found." };
   const { pin, pinHash: hash } = await pinHash();
   await prisma.agent.update({ where: { id: agent.id }, data: { pinHash: hash, failedLogins: 0, lockedUntil: null } });
+  // The old PIN may be known to someone else: sign out every device on the account.
+  await endSessions({ agentId: agent.id }, "PIN changed by the situation room");
   return { ok: `New PIN for ${agent.name}.`, pin, phone: agent.phone };
 }
 
@@ -91,6 +105,7 @@ export async function updateAgent(_: ActionState, form: FormData): Promise<Actio
       ...(status === "ACTIVE" || status === "DISABLED" ? { status } : {}),
     },
   });
+  if (status === "DISABLED") await endSessions({ agentId: id }, "Account disabled by the situation room");
   refresh();
   return { ok: "Saved." };
 }
@@ -121,7 +136,7 @@ export async function createAdminUser(_: ActionState, form: FormData): Promise<A
   if (!/^\S+@\S+\.\S+$/.test(email) || name.length < 2) return { error: "Enter a name and a valid email." };
   if (password.length < 10) return { error: "Password must be at least 10 characters." };
   if (await prisma.adminUser.findUnique({ where: { email } })) return { error: "That email already has access." };
-  await prisma.adminUser.create({ data: { email, name, role, passwordHash: await bcrypt.hash(password, 12) } });
+  await prisma.adminUser.create({ data: { email, name, role, passwordHash: await hashSecret(password, "password") } });
   refresh();
   return { ok: `${name} can now sign in.` };
 }
@@ -142,10 +157,12 @@ export async function changeOwnPassword(_: ActionState, form: FormData): Promise
   if (next !== String(form.get("confirm") ?? "")) return { error: "The two new passwords do not match." };
   if (next === current) return { error: "Choose a password different from the current one." };
   const user = await prisma.adminUser.findUniqueOrThrow({ where: { id: me.id } });
-  if (!(await bcrypt.compare(current, user.passwordHash))) return { error: "Current password is not correct." };
-  await prisma.adminUser.update({ where: { id: me.id }, data: { passwordHash: await bcrypt.hash(next, 12), passwordChangedAt: new Date() } });
-  // Older sessions on other devices are now refused; keep this one going.
-  await createSession("admin", me.id);
+  if (!(await verifySecret(current, user.passwordHash)).ok) return { error: "Current password is not correct." };
+  await prisma.adminUser.update({ where: { id: me.id }, data: { passwordHash: await hashSecret(next, "password"), passwordChangedAt: new Date() } });
+  // Sign out other devices; keep this one going with a fresh token.
+  const mine = (await currentAdminSession())!.sessionId;
+  await endSessions({ adminId: me.id, id: { not: mine } }, "Password changed");
+  await createSession("admin", me.id, mine);
   return { ok: "Password changed. You were signed out on other devices." };
 }
 
@@ -156,7 +173,8 @@ export async function resetMemberPassword(_: ActionState, form: FormData): Promi
   const user = await prisma.adminUser.findUnique({ where: { id } });
   if (!user) return { error: "User not found." };
   const password = tempPassword();
-  await prisma.adminUser.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 12), passwordChangedAt: new Date() } });
+  await prisma.adminUser.update({ where: { id }, data: { passwordHash: await hashSecret(password, "password"), passwordChangedAt: new Date() } });
+  await endSessions({ adminId: id }, "Password reset by an admin");
   return { ok: `Temporary password for ${user.name}. Ask them to change it under My account.`, pin: password };
 }
 
@@ -164,6 +182,7 @@ export async function removeAdminUser(form: FormData) {
   const me = await requireAdmin({ write: true });
   const id = String(form.get("userId"));
   if (id === me.id) return;
+  await endSessions({ adminId: id }, "Access removed");
   await prisma.adminUser.delete({ where: { id } }).catch(() => {});
   refresh();
 }

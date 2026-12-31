@@ -71,6 +71,8 @@ model Agent {
   concernNotes  ConcernMessage[]
   announcements Announcement[]     @relation("AnnouncementToAgent")
   pushSubs      PushSubscription[]
+  sessions      Session[]
+  events        SecurityEvent[]    @relation("EventAgent")
 
   @@index([pollingUnitId])
 }
@@ -171,6 +173,8 @@ model AdminUser {
   announcements     Announcement[]
   concernNotes      ConcernMessage[]
   pushSubs          PushSubscription[]
+  sessions          Session[]
+  events            SecurityEvent[]    @relation("EventAdmin")
 }
 
 enum Audience {
@@ -315,4 +319,85 @@ model PushSubscription {
   adminId   String?
   admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
   createdAt DateTime   @default(now())
+}
+
+enum SessionKind {
+  AGENT
+  ADMIN
+}
+
+/// One signed-in device. The session cookie names this row, so ending it
+/// (sign out, another device signing in, the admin, access closed) signs that
+/// device out on its next request and over the live stream at once.
+model Session {
+  id         String      @id @default(cuid())
+  kind       SessionKind
+  agentId    String?
+  agent      Agent?      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  adminId    String?
+  admin      AdminUser?  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  deviceId   String // random id kept in a long-lived cookie on the device
+  device     String // e.g. "Android · Chrome"
+  userAgent  String
+  ip         String
+  createdAt  DateTime    @default(now())
+  lastSeenAt DateTime    @default(now())
+  endedAt    DateTime?
+  endReason  String?
+
+  @@index([agentId, endedAt])
+  @@index([adminId, endedAt])
+  @@index([endedAt, lastSeenAt])
+  @@index([deviceId])
+}
+
+/// A device the back office has barred from signing in to any agent account.
+model BlockedDevice {
+  deviceId  String   @id
+  reason    String?
+  blockedBy String? // admin name, for the record
+  createdAt DateTime @default(now())
+}
+
+enum SecurityEventKind {
+  SIGN_IN
+  SIGN_IN_FAILED
+  LOCKED_OUT
+  NEW_DEVICE
+  SIGNED_OUT
+  SESSION_ENDED
+  DEVICE_BLOCKED
+  DEVICE_UNBLOCKED
+  BLOCKED_DEVICE_TRIED
+  ACCESS_CLOSED
+  ACCESS_OPENED
+  ACCESS_REFUSED
+}
+
+/// Append-only record of sign-ins, device changes and admin security actions.
+model SecurityEvent {
+  id        String            @id @default(cuid())
+  at        DateTime          @default(now())
+  kind      SecurityEventKind
+  agentId   String?
+  agent     Agent?            @relation("EventAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  adminId   String? // the admin the event is about, or who did it
+  admin     AdminUser?        @relation("EventAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+  sessionId String?
+  deviceId  String?
+  device    String?
+  ip        String?
+  detail    String?
+
+  @@index([at])
+  @@index([agentId, at])
+  @@index([kind, at])
+}
+
+/// Small app-wide switches, e.g. whether agents may use the field app.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
 }

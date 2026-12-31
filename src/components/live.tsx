@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 
 export type LiveState = "connecting" | "live" | "offline";
 
+/** Why this device was signed out, shown once on the sign-in page. */
+export const SIGNED_OUT_KEY = "fm_signed_out_reason";
+
 /**
  * Keeps one live connection to /api/stream open and hands each event to
  * onEvent. The browser reconnects by itself; onReconnect lets the page
@@ -33,7 +36,20 @@ export function useLiveStream(app: "field" | "monitor", onEvent: (e: LiveEvent) 
         if (opened) reconnect.current?.();
         opened = true;
       });
-      for (const t of ["announcement", "concern", "report"] as const)
+      // This device's session was ended: say why on the sign-in page.
+      es.addEventListener("signedout", (m) => {
+        es?.close();
+        clearTimeout(retry);
+        let reason = "You were signed out.";
+        try {
+          reason = JSON.parse((m as MessageEvent).data).reason || reason;
+          sessionStorage.setItem(SIGNED_OUT_KEY, reason);
+        } catch {}
+        const prefix = `/${app}`;
+        // A full page load, so nothing from the ended session stays in memory.
+        window.location.replace(`${location.pathname.startsWith(prefix) ? prefix : ""}/login`);
+      });
+      for (const t of ["announcement", "concern", "report", "session", "security", "access"] as const)
         es.addEventListener(t, (m) => {
           try {
             handler.current(JSON.parse((m as MessageEvent).data));

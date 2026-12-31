@@ -14,10 +14,11 @@ function secret() {
   return new TextEncoder().encode(s);
 }
 
-export async function createSession(kind: Kind, sub: string) {
+/** Sets the cookie for a session row created by openSession(). */
+export async function createSession(kind: Kind, sub: string, sid: string) {
   // Agents stay signed in through election day; back office for a shift.
   const hours = kind === "agent" ? 48 : 12;
-  const token = await new SignJWT({ kind })
+  const token = await new SignJWT({ kind, sid })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(sub)
     .setIssuedAt()
@@ -26,26 +27,25 @@ export async function createSession(kind: Kind, sub: string) {
   (await cookies()).set(kind === "agent" ? AGENT_COOKIE : ADMIN_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
+    // Lax, not strict: agents open the app from WhatsApp links, and a strict
+    // cookie would make them look signed out. Server actions check the origin.
     sameSite: "lax",
     path: "/",
     maxAge: hours * 3600,
   });
 }
 
-/** Subject and issue time (seconds) of a valid session, or null. */
-export async function readSessionClaims(kind: Kind): Promise<{ sub: string; iat: number } | null> {
+/** Subject, session id and issue time (seconds) of a valid token, or null. */
+export async function readSessionClaims(kind: Kind): Promise<{ sub: string; sid: string; iat: number } | null> {
   const token = (await cookies()).get(kind === "agent" ? AGENT_COOKIE : ADMIN_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
-    return payload.kind === kind && typeof payload.sub === "string" ? { sub: payload.sub, iat: payload.iat ?? 0 } : null;
+    // Tokens from before sessions were tracked have no sid and are refused.
+    return payload.kind === kind && typeof payload.sub === "string" && typeof payload.sid === "string" ? { sub: payload.sub, sid: payload.sid, iat: payload.iat ?? 0 } : null;
   } catch {
     return null;
   }
-}
-
-export async function readSession(kind: Kind): Promise<string | null> {
-  return (await readSessionClaims(kind))?.sub ?? null;
 }
 
 export async function clearSession(kind: Kind) {

@@ -2,7 +2,7 @@
 // are missing (never overwrites election-day figures) and creates the first
 // admin from ADMIN_EMAIL / ADMIN_PASSWORD when no admin exists yet.
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
+import { hashSecret } from "../src/lib/hash";
 import wards from "./data/polling-units.json";
 
 const prisma = new PrismaClient();
@@ -41,7 +41,7 @@ async function main() {
   if (admins === 0 && email && password) {
     if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
     await prisma.adminUser.create({
-      data: { email, name: "Administrator", role: "ADMIN", passwordHash: await bcrypt.hash(password, 12) },
+      data: { email, name: "Administrator", role: "ADMIN", passwordHash: await hashSecret(password, "password") },
     });
     console.log(`seed: created admin ${email}`);
   } else if (admins === 0) {

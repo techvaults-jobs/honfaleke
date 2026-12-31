@@ -1,7 +1,8 @@
 "use client";
 
 import { LogIn } from "lucide-react";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { SIGNED_OUT_KEY } from "@/components/live";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,17 @@ import { loginAgent } from "../actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAgent, undefined);
+  // Set when the live connection signed this device out (another device, the situation room…).
+  const [ended, setEnded] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const reason = sessionStorage.getItem(SIGNED_OUT_KEY);
+      if (reason) {
+        sessionStorage.removeItem(SIGNED_OUT_KEY);
+        setTimeout(() => setEnded(reason), 0);
+      }
+    } catch {}
+  }, []);
   return (
     <Card className="p-6 sm:p-7">
       <h2 className="text-xl font-bold text-brand-900">Agent sign in</h2>
@@ -33,6 +45,7 @@ export function LoginForm() {
           <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="current-password" required className="field-input tracking-[.5em]" />
           <FieldHint>Forgot it? Call your ward coordinator for a new PIN.</FieldHint>
         </div>
+        {ended && !state?.error && <Alert tone="warning">{ended} If this was not you, call the situation room now.</Alert>}
         {state?.error && <Alert tone="danger">{state.error}</Alert>}
         <Button disabled={pending} size="xl" className="w-full">
           <LogIn className="size-5" /> {pending ? "Signing in…" : "Sign in"}

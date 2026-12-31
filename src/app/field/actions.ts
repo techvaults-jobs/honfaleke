@@ -1,10 +1,11 @@
 "use server";
 
-import bcrypt from "bcryptjs";
+import { verifySecret } from "@/lib/hash";
+import { hashPin } from "@/lib/pin";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { currentAgent } from "@/lib/auth";
+import { currentAgent, currentAgentSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { FIGURE_KEYS, REGISTER_MAX, reportProblem, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
@@ -12,6 +13,7 @@ import { normalisePhone } from "@/lib/phone";
 import { rateLimited } from "@/lib/ratelimit";
 import { announcementsFor, raiseConcern, replyToConcern } from "@/lib/messaging";
 import { recordReport } from "@/lib/reports";
+import { currentDeviceId, endSessions, fieldIsOpen, isDeviceBlocked, logEvent, openSession, readFieldAccess, requestMeta } from "@/lib/security";
 import { clearSession, createSession } from "@/lib/session";
 import { savePhoto } from "@/lib/uploads";
 
@@ -26,28 +28,48 @@ export async function loginAgent(_: FormState, form: FormData): Promise<FormStat
   const phone = normalisePhone(String(form.get("phone") ?? ""));
   const pin = String(form.get("pin") ?? "").trim();
   if (!phone || !/^\d{6}$/.test(pin)) return { error: "Enter your phone number and 6-digit PIN." };
-  if (rateLimited(`agent-login:${await clientIp()}`, 20, 15 * 60_000))
+  if (!(await fieldIsOpen())) return { error: (await readFieldAccess()).message || "Agent reporting has closed. Thank you for your service." };
+  // Many phones share one public address on Nigerian mobile networks, so the
+  // per-address limit is generous; each account also locks after 5 wrong PINs.
+  if (rateLimited(`agent-login:${await clientIp()}`, 300, 15 * 60_000))
     return { error: "Too many attempts. Wait 15 minutes and try again." };
 
+  const meta = await requestMeta();
   const agent = await prisma.agent.findUnique({ where: { phone } });
   if (!agent || agent.status !== "ACTIVE") return { error: "Phone number or PIN is not correct." };
   if (agent.lockedUntil && agent.lockedUntil > new Date())
     return { error: "Too many wrong PINs. Call your coordinator to reset it." };
+  const device = await currentDeviceId();
+  if (await isDeviceBlocked(device)) {
+    await logEvent("BLOCKED_DEVICE_TRIED", { agentId: agent.id, deviceId: device, device: meta.device, ip: meta.ip });
+    return { error: "This phone has been blocked by the situation room. Call your coordinator." };
+  }
 
-  if (!(await bcrypt.compare(pin, agent.pinHash))) {
+  const check = await verifySecret(pin, agent.pinHash);
+  if (!check.ok) {
     const failed = agent.failedLogins + 1;
+    const locked = failed >= 5;
     await prisma.agent.update({
       where: { id: agent.id },
-      data: { failedLogins: failed, lockedUntil: failed >= 5 ? new Date(Date.now() + 15 * 60_000) : null },
+      data: { failedLogins: failed, lockedUntil: locked ? new Date(Date.now() + 15 * 60_000) : null },
     });
+    await logEvent(locked ? "LOCKED_OUT" : "SIGN_IN_FAILED", { agentId: agent.id, deviceId: device, device: meta.device, ip: meta.ip, detail: `Wrong PIN (${failed} in a row)` });
     return { error: "Phone number or PIN is not correct." };
   }
-  await prisma.agent.update({ where: { id: agent.id }, data: { failedLogins: 0, lockedUntil: null, lastSeenAt: new Date() } });
-  await createSession("agent", agent.id);
+  await prisma.agent.update({
+    where: { id: agent.id },
+    data: { failedLogins: 0, lockedUntil: null, lastSeenAt: new Date(), ...(check.upgrade ? { pinHash: await hashPin(pin) } : {}) },
+  });
+  await createSession("agent", agent.id, await openSession("AGENT", agent.id));
   redirect((await getBase("field")) || "/");
 }
 
 export async function logoutAgent() {
+  const s = await currentAgentSession();
+  if (s) {
+    await endSessions({ id: s.sessionId }, "Signed out");
+    await logEvent("SIGNED_OUT", { agentId: s.agent.id, sessionId: s.sessionId });
+  }
   await clearSession("agent");
   redirect(`${await getBase("field")}/login`);
 }
