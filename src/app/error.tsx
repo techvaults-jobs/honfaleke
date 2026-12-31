@@ -7,7 +7,11 @@ import { reloadIfOutdated } from "@/lib/stale";
 /** Shown if a page fails in the browser. An outdated page reloads itself. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    reloadIfOutdated(error);
+    reloadIfOutdated(error).then((reloading) => {
+      if (reloading) return;
+      const body = JSON.stringify({ message: error.message, digest: error.digest, url: location.pathname, version: process.env.APP_VERSION });
+      navigator.sendBeacon?.("/api/client-error", new Blob([body], { type: "application/json" }));
+    });
   }, [error]);
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-6 text-center">
@@ -19,6 +23,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           <button onClick={() => window.location.reload()} className="btn-primary h-12 rounded-2xl px-6">Reload</button>
           <button onClick={reset} className="h-12 rounded-2xl border-2 border-border px-6 font-semibold">Try again</button>
         </div>
+        {error.digest && <p className="mt-6 font-mono text-[11px] text-muted-foreground">Ref: {error.digest}</p>}
       </div>
     </main>
   );

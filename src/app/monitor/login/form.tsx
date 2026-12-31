@@ -1,7 +1,7 @@
 "use client";
 
 import { LogIn } from "lucide-react";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,7 +16,16 @@ export function AdminLoginForm() {
     <Card className="p-6 sm:p-7">
       <h2 className="text-xl font-bold text-brand-900">Sign in</h2>
       <p className="mt-1 text-sm text-muted-foreground">Use the email and password from your campaign admin.</p>
-      <form action={action} className="mt-6 space-y-4">
+      <form
+        action={action}
+        onSubmit={(e) => {
+          // Submit by hand so a wrong password or PIN does not clear what was typed.
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          startTransition(() => action(data));
+        }}
+        className="mt-6 space-y-4"
+      >
         <div>
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="username" required />

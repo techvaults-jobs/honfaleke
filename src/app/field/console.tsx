@@ -132,7 +132,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
         concernsLeft.shift();
         sent++;
       } catch (err) {
-        if (reloadIfOutdated(err)) return;
+        if (await reloadIfOutdated(err)) return;
         break;
       }
     }
@@ -145,7 +145,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
         left.shift();
         sent++;
       } catch (err) {
-        if (reloadIfOutdated(err)) return; // the saved reports send after the reload
+        if (await reloadIfOutdated(err)) return; // the saved reports send after the reload
         break; // still offline
       }
     }
@@ -159,7 +159,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
           await removePhoto(p.clientId);
           sent++;
         } catch (err) {
-          if (reloadIfOutdated(err)) return;
+          if (await reloadIfOutdated(err)) return;
           break;
         }
       }
@@ -196,7 +196,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       const items = [...readOutbox(), input];
       writeOutbox(items);
       setQueued((q) => ({ ...q, reports: items.length }));
-      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your count is saved and will send by itself."), true;
+      if (await reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your count is saved and will send by itself."), true;
       toast.warning("No network. Saved on this phone. It will send by itself when network returns.");
       return true;
     }
@@ -276,7 +276,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
     } catch (err) {
       writeOutbox([...readOutbox<ConcernInput>(CONCERN_OUTBOX), input], CONCERN_OUTBOX);
       setQueued((q) => ({ ...q, reports: q.reports + 1 }));
-      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your concern is saved and will send by itself."), true;
+      if (await reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your concern is saved and will send by itself."), true;
       toast.warning("No network. Concern saved on this phone; it sends by itself when network returns. If it is urgent, call now.");
     }
     return true;
@@ -289,7 +289,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       router.refresh();
       return true;
     } catch (err) {
-      if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… please send your reply again."), false;
+      if (await reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… please send your reply again."), false;
       toast.error("No network. Try again when you have network.");
       return false;
     }
@@ -844,7 +844,7 @@ function IReport({
       try {
         await saveOffline(item);
         done();
-        if (reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your picture is saved and will send by itself.");
+        if (await reloadIfOutdated(err)) return toast.info("The app was updated. Reloading… your picture is saved and will send by itself.");
         toast.warning("No network. Picture saved on this phone. It will send by itself when network returns.");
       } catch {
         toast.error("No network, and this phone could not save the picture. Press Send again when you have network.");

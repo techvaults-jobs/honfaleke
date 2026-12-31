@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Each Railway build gets its own id, so a page left open from an older
   // build does a full reload on its next navigation instead of failing.
   deploymentId: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12) || undefined,
+  // Baked into both the server and the browser code; /api/version compares them.
+  env: { APP_VERSION: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12) || "dev" },
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },
