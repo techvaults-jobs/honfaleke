@@ -1,6 +1,7 @@
-// Shared rules for polling unit figures, used by the field form (warnings)
-// and the back office (flags). Nothing here blocks a submission: an agent
-// reporting over-voting is exactly what the back office needs to see.
+// Shared rules for polling unit figures. The field app and its server action
+// both enforce reportProblem() so an agent cannot send impossible numbers;
+// anomalies() flags what reaches the back office some other way (admin
+// corrections, figures sent before these rules existed).
 
 export type Figures = {
   registered: number | null;
@@ -34,6 +35,27 @@ export function anomalies(f: Figures): string[] {
   else if (f.votesCast == null && f.accredited != null && tally > f.accredited)
     out.push("For + against is more than accredited");
   return out;
+}
+
+/** No polling unit has more voters than this; anything above is a typing slip. */
+export const REGISTER_MAX = 5000;
+
+/**
+ * Why a report from the field cannot be accepted, or null. `sent` is what the
+ * agent is sending now; `merged` is the unit's figures with it applied.
+ */
+export function reportProblem(sent: Partial<Figures>, merged: Figures, isFinal = false): string | null {
+  if (sent.registered != null && sent.registered > REGISTER_MAX) return `Registered voters cannot be more than ${fmt(REGISTER_MAX)} at one polling unit. Check the number on the INEC register.`;
+  if (sent.accredited != null && sent.accredited > REGISTER_MAX) return `Accredited voters cannot be more than ${fmt(REGISTER_MAX)} at one polling unit.`;
+  if ((sent.votesFor ?? 0) + (sent.votesAgainst ?? 0) > REGISTER_MAX) return `Votes cannot be more than ${fmt(REGISTER_MAX)} at one polling unit.`;
+  if (merged.registered != null && merged.accredited != null && merged.accredited > merged.registered)
+    return `Accredited voters (${fmt(merged.accredited)}) cannot be more than registered voters (${fmt(merged.registered)}).`;
+  const tally = (merged.votesFor ?? 0) + (merged.votesAgainst ?? 0);
+  if ((sent.votesFor != null || sent.votesAgainst != null || sent.accredited != null) && merged.accredited != null && tally > merged.accredited)
+    return `Votes for + against (${fmt(tally)}) cannot be more than accredited voters (${fmt(merged.accredited)}). Update accredited voters first.`;
+  if (isFinal && (merged.registered == null || merged.accredited == null)) return "Enter registered and accredited voters before sending the final count.";
+  if (isFinal && (merged.votesFor == null || merged.votesAgainst == null)) return "Enter the votes for and against before sending the final count.";
+  return null;
 }
 
 export type UnitStatus = "NO_AGENT" | "AWAITING" | "REPORTING" | "STALE" | "FINAL";

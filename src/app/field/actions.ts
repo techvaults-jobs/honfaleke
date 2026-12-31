@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { FIGURE_KEYS, reportProblem, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
 import { rateLimited } from "@/lib/ratelimit";
@@ -78,6 +79,13 @@ export async function submitReport(input: ReportInput): Promise<{ ok: true } | {
   const d = parsed.data;
   const hasFigure = [d.registered, d.accredited, d.votesCast, d.votesFor, d.votesAgainst, d.rejected].some((v) => v != null);
   if (!hasFigure && !d.note) return { ok: false, error: "Nothing to send." };
+
+  const unit = await prisma.pollingUnit.findUniqueOrThrow({ where: { id: agent.pollingUnitId } });
+  const sent: Partial<Figures> = {};
+  for (const k of FIGURE_KEYS) if (d[k] != null) sent[k] = d[k];
+  const merged = Object.fromEntries(FIGURE_KEYS.map((k) => [k, sent[k] ?? unit[k]])) as Figures;
+  const problem = reportProblem(sent, merged, d.isFinal);
+  if (problem) return { ok: false, error: problem };
 
   // Trust the phone's clock for ordering, but not if it is in the future.
   const captured = new Date(Math.min(new Date(d.capturedAt).getTime(), Date.now()));

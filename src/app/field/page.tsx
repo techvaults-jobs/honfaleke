@@ -102,6 +102,7 @@ export default async function FieldHome() {
           votesAgainst: unit.votesAgainst,
           rejected: unit.rejected,
           isFinal: unit.isFinal,
+          expectedRegistered: unit.registered2023,
           lastReportAt: unit.lastReportAt?.toISOString() ?? null,
         }}
         photos={photos.map((p) => ({ id: p.id, kind: p.kind, comment: p.comment, at: p.createdAt.toISOString() }))}
