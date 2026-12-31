@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { FIGURE_KEYS, reportProblem, type Figures } from "@/lib/figures";
+import { FIGURE_KEYS, REGISTER_MAX, reportProblem, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
 import { rateLimited } from "@/lib/ratelimit";
@@ -52,7 +52,7 @@ export async function logoutAgent() {
   redirect(`${await getBase("field")}/login`);
 }
 
-const count = z.number().int().min(0).max(100_000).nullable().optional();
+const count = z.number().int().min(0).max(REGISTER_MAX).nullable().optional();
 
 const reportSchema = z.object({
   clientId: z.string().uuid(),

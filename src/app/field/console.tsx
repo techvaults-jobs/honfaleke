@@ -557,7 +557,7 @@ function Stepper({ label, value, onChange, tone, previous, disabled }: { label: 
         <button type="button" onClick={() => bump(-1)} className="grid size-14 shrink-0 place-items-center rounded-2xl border-2 border-border bg-card text-foreground active:scale-95" aria-label={`${label} minus one`}>
           <Minus className="size-6" />
         </button>
-        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 5))} onFocus={(e) => e.target.select()} inputMode="numeric" className="h-16 w-full min-w-0 rounded-2xl border-2 border-input bg-card text-center text-4xl font-black tabular-nums text-foreground outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15" aria-label={label} />
+        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 6))} onFocus={(e) => e.target.select()} inputMode="numeric" className="h-16 w-full min-w-0 rounded-2xl border-2 border-input bg-card text-center text-4xl font-black tabular-nums text-foreground outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15" aria-label={label} />
         <button type="button" onClick={() => bump(1)} className={cn("grid size-14 shrink-0 place-items-center rounded-2xl text-white active:scale-95", tone === "for" ? "bg-for" : "bg-against")} aria-label={`${label} plus one`}>
           <Plus className="size-6" />
         </button>
@@ -578,23 +578,23 @@ function VoterField({ id, Icon, label, hint, value, onChange, previous, disabled
   const changed = value !== "" && previous != null && Number(value) !== previous;
   return (
     <div className={cn("p-4", error && "bg-danger-soft/60")}>
-    <div className="flex items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><Icon className="size-5" /></span>
-      <label htmlFor={id} className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary min-[340px]:grid"><Icon className="size-5" /></span>
+      <label htmlFor={id} className="min-w-0 flex-1 basis-24">
         <span className="block font-bold leading-tight text-foreground">{label}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{changed ? `You sent ${fmt(previous)} before` : hint}</span>
       </label>
       <input
         id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 5))}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 6))}
         onFocus={(e) => e.target.select()}
         inputMode="numeric"
         placeholder="0"
         disabled={disabled}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="h-14 w-28 shrink-0 rounded-2xl border-2 border-input bg-card text-center text-2xl font-black tabular-nums text-foreground outline-none placeholder:text-muted-foreground/35 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15 disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-danger"
+        className="h-14 w-full shrink-0 rounded-2xl min-[340px]:w-32 border-2 border-input bg-card text-center text-2xl font-black tabular-nums text-foreground outline-none placeholder:text-muted-foreground/35 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15 disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-danger"
       />
     </div>
     {error && <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-danger">{error}</p>}

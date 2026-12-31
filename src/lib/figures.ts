@@ -37,8 +37,8 @@ export function anomalies(f: Figures): string[] {
   return out;
 }
 
-/** No polling unit has more voters than this; anything above is a typing slip. */
-export const REGISTER_MAX = 5000;
+/** The largest figure the app takes: six digits. Agents copy known numbers from the register and BVAS. */
+export const REGISTER_MAX = 999_999;
 
 /**
  * Why a report from the field cannot be accepted, or null. `sent` is what the
@@ -86,5 +86,5 @@ export const fmt = (n: number | null | undefined) => (n == null ? "—" : n.toLo
 export function parseCount(v: FormDataEntryValue | null): number | null | "invalid" {
   if (v == null || String(v).trim() === "") return null;
   const n = Number(String(v).trim());
-  return Number.isInteger(n) && n >= 0 && n <= 100_000 ? n : "invalid";
+  return Number.isInteger(n) && n >= 0 && n <= REGISTER_MAX ? n : "invalid";
 }
