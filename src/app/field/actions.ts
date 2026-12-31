@@ -40,10 +40,6 @@ export async function loginAgent(_: FormState, form: FormData): Promise<FormStat
   if (agent.lockedUntil && agent.lockedUntil > new Date())
     return { error: "Too many wrong PINs. Call your coordinator to reset it." };
   const device = await currentDeviceId();
-  if (await isDeviceBlocked(device)) {
-    await logEvent("BLOCKED_DEVICE_TRIED", { agentId: agent.id, deviceId: device, device: meta.device, ip: meta.ip });
-    return { error: "This phone has been blocked by the situation room. Call your coordinator." };
-  }
 
   const check = await verifySecret(pin, agent.pinHash);
   if (!check.ok) {
@@ -55,6 +51,11 @@ export async function loginAgent(_: FormState, form: FormData): Promise<FormStat
     });
     await logEvent(locked ? "LOCKED_OUT" : "SIGN_IN_FAILED", { agentId: agent.id, deviceId: device, device: meta.device, ip: meta.ip, detail: `Wrong PIN (${failed} in a row)` });
     return { error: "Phone number or PIN is not correct." };
+  }
+  // Checked only after a correct PIN, so the message never reveals which numbers have accounts.
+  if (await isDeviceBlocked(device)) {
+    await logEvent("BLOCKED_DEVICE_TRIED", { agentId: agent.id, deviceId: device, device: meta.device, ip: meta.ip });
+    return { error: "This phone has been blocked by the situation room. Call your coordinator." };
   }
   await prisma.agent.update({
     where: { id: agent.id },
@@ -102,7 +103,10 @@ export async function submitReport(input: ReportInput): Promise<{ ok: true } | {
   const hasFigure = [d.registered, d.accredited, d.votesCast, d.votesFor, d.votesAgainst, d.rejected].some((v) => v != null);
   if (!hasFigure && !d.note) return { ok: false, error: "Nothing to send." };
 
+  if (rateLimited(`report:${agent.id}`, 60, 60_000)) return { ok: false, error: "Too many sends in one minute. Wait a moment and send again." };
   const unit = await prisma.pollingUnit.findUniqueOrThrow({ where: { id: agent.pollingUnitId } });
+  // A final count is locked for agents; only the back office can change it.
+  if (unit.isFinal) return { ok: false, error: "The final count for your unit is already in. Call the situation room to correct it." };
   const sent: Partial<Figures> = {};
   for (const k of FIGURE_KEYS) if (d[k] != null) sent[k] = d[k];
   const merged = Object.fromEntries(FIGURE_KEYS.map((k) => [k, sent[k] ?? unit[k]])) as Figures;
@@ -121,6 +125,7 @@ export async function submitPhoto(_: FormState, form: FormData): Promise<FormSta
   if (!agent?.pollingUnitId) return { error: "You are signed out or have no polling unit." };
   const file = form.get("photo");
   if (!(file instanceof File) || file.size === 0) return { error: "Take or choose a picture first." };
+  if (rateLimited(`photo:${agent.id}`, 30, 10 * 60_000)) return { error: "Too many pictures in a short time. Wait a few minutes." };
   const kind = z.enum(["INCIDENT", "RESULT_SHEET", "GENERAL"]).catch("GENERAL").parse(form.get("kind"));
   const comment = String(form.get("comment") ?? "").trim().slice(0, 1000) || null;
   const clientId = z.string().uuid().safeParse(form.get("clientId")).data ?? null;
@@ -161,6 +166,8 @@ export async function submitConcern(input: ConcernInput): Promise<{ ok: true } |
 export async function replyAsAgent(concernId: string, body: string): Promise<{ ok: boolean; error?: string }> {
   const agent = await currentAgent();
   if (!agent) return { ok: false, error: "You are signed out." };
+  if (typeof concernId !== "string" || typeof body !== "string" || concernId.length > 64) return { ok: false, error: "Concern not found." };
+  if (rateLimited(`reply:${agent.id}`, 30, 10 * 60_000)) return { ok: false, error: "Too many messages in a short time." };
   const text = body.trim().slice(0, 1000);
   if (!text) return { ok: false, error: "Type a message." };
   const mine = await prisma.concern.findFirst({ where: { id: concernId, agentId: agent.id }, select: { id: true } });
@@ -172,7 +179,8 @@ export async function replyAsAgent(concernId: string, body: string): Promise<{ o
 /** Marks announcements read; only ones actually addressed to this agent. */
 export async function markAnnouncementsRead(ids: string[]): Promise<void> {
   const agent = await currentAgent();
-  if (!agent || !ids.length) return;
+  if (!agent || !Array.isArray(ids) || !ids.length) return;
+  ids = ids.filter((id): id is string => typeof id === "string" && id.length <= 64);
   const mine = await prisma.announcement.findMany({ where: { id: { in: ids.slice(0, 200) }, ...announcementsFor(agent) }, select: { id: true } });
   await prisma.announcementRead.createMany({ data: mine.map((a) => ({ announcementId: a.id, agentId: agent.id })), skipDuplicates: true });
 }

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const cell = (v: unknown) => {
   const s = v == null ? "" : v instanceof Date ? v.toISOString() : String(v);
   // Quote everything and defuse spreadsheet formulas.
-  return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
+  return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
 };
 const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n");
 
