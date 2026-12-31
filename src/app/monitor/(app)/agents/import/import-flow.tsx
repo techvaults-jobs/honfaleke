@@ -106,7 +106,7 @@ export function ImportFlow({ fieldUrl }: { fieldUrl: string }) {
     setBusy(false);
     if (res.error) return toast.error(res.error);
     setResults({ results: res.results!, skipped: res.skipped! });
-    toast.success(`${res.results!.length} agents ready. Download the PINs now — they are not shown again.`);
+    toast.success(`${res.results!.length} agents ready. Send each one their details on WhatsApp.`);
   }
 
   function reset() {
@@ -120,7 +120,7 @@ export function ImportFlow({ fieldUrl }: { fieldUrl: string }) {
     return (
       <div className="space-y-4">
         <Alert tone="warning">
-          These PINs are shown <b>only now</b>. Download the file and keep it safe, or send each agent their PIN on WhatsApp from this list.
+          Everyone signs in with their phone number and the shared agent PIN. Send each agent their details on WhatsApp from this list, or download the list.
         </Alert>
         <Card>
           <CardHeader
@@ -128,7 +128,7 @@ export function ImportFlow({ fieldUrl }: { fieldUrl: string }) {
             description={results.skipped ? `${results.skipped} rows skipped (errors, or existing agents left unchanged).` : undefined}
             action={
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => download(`faleke-agent-pins-${new Date().toISOString().slice(0, 10)}.csv`, csv)}><Download className="size-4" /> Download PINs</Button>
+                <Button size="sm" onClick={() => download(`faleke-agent-pins-${new Date().toISOString().slice(0, 10)}.csv`, csv)}><Download className="size-4" /> Download list</Button>
                 <Button size="sm" variant="outline" onClick={reset}>Import more</Button>
               </div>
             }
@@ -206,7 +206,7 @@ export function ImportFlow({ fieldUrl }: { fieldUrl: string }) {
           <label className="card flex items-start gap-3 p-4 text-sm">
             <input type="checkbox" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} className="mt-0.5 size-5 accent-primary" />
             <span>
-              <b>Also update the {counts.update} already registered</b>: move them to the unit in this file and give them a new PIN. Their old PIN stops working.
+              <b>Also update the {counts.update} already registered</b>: move them to the unit in this file. They keep signing in with the agent PIN.
             </span>
           </label>
         )}

@@ -13,7 +13,7 @@ export default async function ImportAgents() {
       <div>
         <Link href={`${base}/agents`} className="text-sm text-primary hover:underline">← Agents</Link>
         <h1 className="mt-1 text-2xl font-bold text-brand-900">Import agents</h1>
-        <p className="text-sm text-muted-foreground">Add many agents at once from a spreadsheet. Each one gets a 6-digit PIN to send on WhatsApp.</p>
+        <p className="text-sm text-muted-foreground">Add many agents at once from a spreadsheet. Every agent uses the shared agent PIN; send each one their details on WhatsApp.</p>
       </div>
       <ImportFlow fieldUrl={url} />
     </div>

@@ -5,8 +5,8 @@ import { UnitDatalist } from "@/components/unit-datalist";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { fieldUrl, getBase } from "@/lib/hosts";
-import { generatePin } from "@/lib/pin";
-import { AgentActions, NewAgentForm } from "./agent-forms";
+import { readAgentPin } from "@/lib/agent-pin";
+import { AgentActions, AgentPinCard, NewAgentsForm } from "./agent-forms";
 
 export const metadata = { title: "Agents" };
 
@@ -20,6 +20,7 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
     include: { pollingUnit: { include: { ward: true } }, _count: { select: { reports: true, photos: true } } },
   });
   const canEdit = admin.role === "ADMIN";
+  const shared = canEdit ? await readAgentPin() : null;
   const wards = canEdit
     ? await prisma.ward.findMany({
         orderBy: { code: "asc" },
@@ -48,11 +49,12 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
           )}
         </div>
       </div>
+      {canEdit && <AgentPinCard pin={shared?.pin ?? null} setBy={shared?.setBy} setAt={shared?.setAt} />}
       {canEdit && (
         <section className="card p-5">
-          <h2 className="mb-1 font-semibold">Add an agent</h2>
-          <p className="mb-4 text-sm text-muted-foreground">Only the campaign office creates agent accounts. Choose the ward and unit, enter the agent&apos;s details, keep the suggested PIN, then send it with the WhatsApp button. The PIN is shown only once.</p>
-          <NewAgentForm fieldUrl={url} suggested={generatePin()} wards={wards.map((w) => ({ code: w.code, name: w.name, units: w.pollingUnits.map((u) => ({ code: u.code, name: u.name, agents: u._count.agents })) }))} />
+          <h2 className="mb-1 font-semibold">Add agents</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Only the campaign office creates agent accounts. Fill one row per agent (ward, polling unit, name, phone) and add them all at once. Phone numbers must be different; everyone uses the agent PIN. For a long list, use “Import from spreadsheet”.</p>
+          <NewAgentsForm fieldUrl={url} hasPin={!!shared} wards={wards.map((w) => ({ code: w.code, name: w.name, units: w.pollingUnits.map((u) => ({ code: u.code, name: u.name, agents: u._count.agents })) }))} />
         </section>
       )}
       <div className="card overflow-x-auto">
@@ -91,7 +93,7 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
                 </td>
                 {canEdit && (
                   <td className="px-3 py-2.5">
-                    <AgentActions agent={{ id: a.id, name: a.name, status: a.status, unit: a.pollingUnit ? `${a.pollingUnit.ward.code}/${a.pollingUnit.code}` : "" }} fieldUrl={url} />
+                    <AgentActions agent={{ id: a.id, name: a.name, status: a.status, unit: a.pollingUnit ? `${a.pollingUnit.ward.code}/${a.pollingUnit.code}` : "" }} />
                   </td>
                 )}
               </tr>

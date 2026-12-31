@@ -372,6 +372,7 @@ enum SecurityEventKind {
   ACCESS_CLOSED
   ACCESS_OPENED
   ACCESS_REFUSED
+  AGENT_PIN_CHANGED
 }
 
 /// Append-only record of sign-ins, device changes and admin security actions.

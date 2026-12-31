@@ -10,7 +10,7 @@ import { FIGURE_KEYS, parseCount, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
 import { checkImport, MAX_IMPORT_ROWS, runImport, type CheckedRow, type ImportResult, type ImportRow } from "@/lib/agent-import";
-import { generatePin, hashPin } from "@/lib/pin";
+import { agentPinHash, readAgentPin, setAgentPin } from "@/lib/agent-pin";
 import { isWeakPin } from "@/lib/pin-rules";
 import { rateLimited } from "@/lib/ratelimit";
 import { recordReport } from "@/lib/reports";
@@ -53,43 +53,62 @@ export async function logoutAdmin() {
   redirect(`${await getBase("monitor")}/login`);
 }
 
-async function pinHash() {
-  const pin = generatePin();
-  return { pin, pinHash: await hashPin(pin) };
-}
 
 function refresh() {
   revalidatePath("/monitor", "layout");
 }
 
-export async function createAgent(_: ActionState, form: FormData): Promise<ActionState> {
+export type NewAgentRow = { name: string; phone: string; unit: string };
+export type NewAgentResult = { name: string; phone: string; unitLabel: string; ok: boolean; message?: string };
+
+/** Adds several agents at once. They all sign in with the shared agent PIN. */
+export async function createAgents(rows: unknown): Promise<{ results?: NewAgentResult[]; pin?: string; error?: string }> {
   await requireAdmin({ write: true });
-  const name = String(form.get("name") ?? "").trim();
-  const phone = normalisePhone(String(form.get("phone") ?? ""));
-  const pollingUnitId = await resolveUnitRef(String(form.get("unit") ?? ""));
-  if (name.length < 3) return { error: "Enter the agent's full name." };
-  if (!pollingUnitId || pollingUnitId === "invalid") return { error: "Choose the ward and polling unit for this agent." };
-  if (!phone) return { error: "Enter a valid Nigerian phone number." };
-  if (await prisma.agent.findUnique({ where: { phone } })) return { error: "An agent with that phone already exists. Reassign or reset their PIN instead." };
-  // The form suggests a random PIN; the admin may type their own instead.
-  const chosen = String(form.get("pin") ?? "").replace(/\D/g, "");
-  if (chosen && isWeakPin(chosen, phone)) return { error: "That PIN is too easy to guess (or not 6 digits). Tap “New PIN” for a secure one." };
-  const pin = chosen || generatePin(phone);
-  const hash = await hashPin(pin);
-  await prisma.agent.create({ data: { name: name.slice(0, 120), phone, pinHash: hash, pollingUnitId } });
-  refresh();
-  return { ok: `${name} added.`, pin, phone };
+  const [hash, shared] = await Promise.all([agentPinHash(), readAgentPin()]);
+  if (!hash || !shared) return { error: "Set the agent PIN first (top of this page)." };
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 200) return { error: "Add between 1 and 200 agents at a time." };
+  const clean = rows.map((r, i) => {
+    const o = (r ?? {}) as Record<string, unknown>;
+    return { line: i + 1, name: String(o.name ?? "").slice(0, 200), phone: String(o.phone ?? "").slice(0, 40), unit: String(o.unit ?? "").slice(0, 40) };
+  });
+  const checked = await checkImport(clean);
+  const results: NewAgentResult[] = checked.map((r) => {
+    if (r.status === "error") return { name: r.name, phone: r.phone, unitLabel: "", ok: false, message: r.message };
+    if (r.status === "update") return { name: r.name, phone: r.phoneNorm!, unitLabel: r.unitLabel ?? "", ok: false, message: "An agent with this phone number already exists" };
+    if (!r.unitId) return { name: r.name, phone: r.phoneNorm!, unitLabel: "", ok: false, message: "Choose the ward and polling unit" };
+    return { name: r.name, phone: r.phoneNorm!, unitLabel: r.unitLabel!, ok: true };
+  });
+  const toCreate = checked.filter((r, i) => results[i].ok);
+  if (toCreate.length) {
+    await prisma.agent.createMany({ data: toCreate.map((r) => ({ name: r.name, phone: r.phoneNorm!, pinHash: hash, pollingUnitId: r.unitId })), skipDuplicates: true });
+    refresh();
+  }
+  return { results, pin: shared.pin };
 }
 
-export async function resetAgentPin(_: ActionState, form: FormData): Promise<ActionState> {
+/** Sets or changes the one PIN every agent uses. Needs the admin's own password. */
+export async function setAgentPinAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin({ write: true });
+  if (rateLimited(`agent-pin:${admin.id}`, 10, 15 * 60_000)) return { error: "Too many attempts. Wait 15 minutes." };
+  const pin = String(form.get("pin") ?? "").replace(/\D/g, "");
+  if (!/^\d{6}$/.test(pin) || isWeakPin(pin)) return { error: "Use 6 digits that are hard to guess (not 123456, 111111, a date…). Tap “Suggest” for one." };
+  if (pin !== String(form.get("confirm") ?? "").replace(/\D/g, "")) return { error: "The two PINs do not match." };
+  const user = await prisma.adminUser.findUniqueOrThrow({ where: { id: admin.id } });
+  if (!(await verifySecret(String(form.get("password") ?? ""), user.passwordHash)).ok) return { error: "Your password is not correct." };
+  await setAgentPin(pin, admin);
+  refresh();
+  return { ok: "Agent PIN saved. Every agent now signs in with it; anyone signed in was signed out.", pin };
+}
+
+/** Clears a lock-out from wrong PINs and signs the agent's device out. */
+export async function unlockAgent(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin({ write: true });
   const agent = await prisma.agent.findUnique({ where: { id: String(form.get("agentId")) } });
   if (!agent) return { error: "Agent not found." };
-  const { pin, pinHash: hash } = await pinHash();
-  await prisma.agent.update({ where: { id: agent.id }, data: { pinHash: hash, failedLogins: 0, lockedUntil: null } });
-  // The old PIN may be known to someone else: sign out every device on the account.
-  await endSessions({ agentId: agent.id }, "PIN changed by the situation room");
-  return { ok: `New PIN for ${agent.name}.`, pin, phone: agent.phone };
+  await prisma.agent.update({ where: { id: agent.id }, data: { failedLogins: 0, lockedUntil: null } });
+  await endSessions({ agentId: agent.id }, "Signed out by the situation room");
+  refresh();
+  return { ok: `${agent.name} can sign in again on any phone.` };
 }
 
 export async function updateAgent(_: ActionState, form: FormData): Promise<ActionState> {

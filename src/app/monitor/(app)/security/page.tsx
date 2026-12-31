@@ -30,6 +30,7 @@ const KIND_LABEL: Record<SecurityEventKind, string> = {
   ACCESS_CLOSED: "Agent app closed",
   ACCESS_OPENED: "Agent app opened",
   ACCESS_REFUSED: "Refused",
+  AGENT_PIN_CHANGED: "Agent PIN changed",
 };
 const ALERT_KINDS: SecurityEventKind[] = ["NEW_DEVICE", "BLOCKED_DEVICE_TRIED", "LOCKED_OUT"];
 const TONE: Partial<Record<SecurityEventKind, "danger" | "warning" | "success" | "neutral">> = {

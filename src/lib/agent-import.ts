@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 import { normalisePhone } from "./phone";
-import { generatePin, hashPin } from "./pin";
+import { agentPinHash, readAgentPin } from "./agent-pin";
 
 export const MAX_IMPORT_ROWS = 1000;
 
@@ -38,7 +38,7 @@ export async function checkImport(rows: ImportRow[]): Promise<CheckedRow[]> {
     const err = (message: string): CheckedRow => ({ ...r, name, status: "error", message });
     if (name.length < 3) return err("Name is missing or too short");
     if (!phoneNorm) return err("Phone is not a valid Nigerian number");
-    if (seen.has(phoneNorm)) return err("Same phone appears earlier in the file");
+    if (seen.has(phoneNorm)) return err("Same phone number appears earlier in the list");
     seen.add(phoneNorm);
     let unitId: string | null = null;
     let unitLabel = "No unit yet";
@@ -57,23 +57,15 @@ export type ImportResult = { name: string; phone: string; unitLabel: string; pin
 
 /**
  * Creates the new agents and, if asked, moves existing ones to the unit in the
- * file with a fresh PIN. Rows with errors are skipped. All or nothing.
+ * file. Every account gets the shared agent PIN. Rows with errors are
+ * skipped. All or nothing.
  */
 export async function runImport(rows: ImportRow[], updateExisting: boolean): Promise<{ results: ImportResult[]; skipped: number }> {
+  const [hash, shared] = await Promise.all([agentPinHash(), readAgentPin()]);
+  if (!hash || !shared) throw new Error("Set the agent PIN first.");
   const checked = await checkImport(rows);
   const todo = checked.filter((r) => r.status === "new" || (r.status === "update" && updateExisting));
-  const withPins: (CheckedRow & { pin: string; pinHash: string })[] = [];
-  for (let i = 0; i < todo.length; i += 50) {
-    const chunk = todo.slice(i, i + 50);
-    withPins.push(
-      ...(await Promise.all(
-        chunk.map(async (r) => {
-          const pin = generatePin();
-          return { ...r, pin, pinHash: await hashPin(pin) };
-        }),
-      )),
-    );
-  }
+  const withPins = todo.map((r) => ({ ...r, pin: shared.pin, pinHash: hash }));
   const created = withPins.filter((r) => r.status === "new");
   const updated = withPins.filter((r) => r.status === "update");
   await prisma.$transaction(
