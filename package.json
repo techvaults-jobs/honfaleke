@@ -15,7 +15,7 @@
     "db:studio": "prisma studio",
     "setup": "prisma generate && prisma db push && npm run db:seed",
     "deploy:build": "prisma validate && prisma generate && tsc --noEmit && next build",
-    "deploy:start": "prisma db push --skip-generate && tsx prisma/seed.ts && tsx prisma/reset-test-data.ts && UV_THREADPOOL_SIZE=${UV_THREADPOOL_SIZE:-8} next start -p ${PORT:-3000}"
+    "deploy:start": "prisma db push --skip-generate && tsx prisma/seed.ts && UV_THREADPOOL_SIZE=${UV_THREADPOOL_SIZE:-8} next start -p ${PORT:-3000}"
   },
   "engines": {
     "node": ">=22"
