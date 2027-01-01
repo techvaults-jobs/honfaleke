@@ -4,6 +4,7 @@ import { Avatar } from "@/components/dashboard";
 import { Brand } from "@/components/brand";
 import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { activeElections } from "@/lib/election-settings";
 import { getBase } from "@/lib/hosts";
 import { announcementsFor } from "@/lib/messaging";
 import { logoutAgent } from "./actions";
@@ -78,8 +79,12 @@ export default async function FieldHome() {
     );
   }
 
-  const [photos, concerns, contacts] = await Promise.all([
+  const [elections, results, photos, sheets, concerns, contacts] = await Promise.all([
+    activeElections(),
+    prisma.unitResult.findMany({ where: { pollingUnitId: unit.id } }),
     prisma.photo.findMany({ where: { pollingUnitId: unit.id, agentId: agent.id }, orderBy: { createdAt: "desc" }, take: 6 }),
+    // Which elections already have their result sheet, from anyone at the unit.
+    prisma.photo.findMany({ where: { pollingUnitId: unit.id, kind: "RESULT_SHEET" }, distinct: ["election"], select: { election: true } }),
     prisma.concern.findMany({
       where: { agentId: agent.id },
       orderBy: { createdAt: "desc" },
@@ -95,16 +100,17 @@ export default async function FieldHome() {
       <FieldConsole
         unit={{
           registered: unit.registered,
-          accredited: unit.accredited,
-          votesCast: unit.votesCast,
-          votesFor: unit.votesFor,
-          votesAgainst: unit.votesAgainst,
-          rejected: unit.rejected,
-          isFinal: unit.isFinal,
           expectedRegistered: unit.registered2023,
-          lastReportAt: unit.lastReportAt?.toISOString() ?? null,
+          results: Object.fromEntries(
+            results.map((r) => [
+              r.election,
+              { accredited: r.accredited, votesCast: r.votesCast, votesFor: r.votesFor, votesAgainst: r.votesAgainst, rejected: r.rejected, isFinal: r.isFinal, lastReportAt: r.lastReportAt?.toISOString() ?? null },
+            ]),
+          ),
+          sheets: sheets.map((s) => s.election ?? "HOUSE"),
         }}
-        photos={photos.map((p) => ({ id: p.id, kind: p.kind, comment: p.comment, at: p.createdAt.toISOString() }))}
+        elections={elections}
+        photos={photos.map((p) => ({ id: p.id, kind: p.kind, election: p.election, comment: p.comment, at: p.createdAt.toISOString() }))}
         inbox={announcements.map((a) => ({ id: a.id, title: a.title, body: a.body, urgent: a.priority === "URGENT", at: a.createdAt.toISOString(), read: a.reads.length > 0, from: a.sender?.name ?? "Situation room" }))}
         concerns={concerns.map((c) => ({
           id: c.id,

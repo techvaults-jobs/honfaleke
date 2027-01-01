@@ -17,9 +17,15 @@ model Ward {
   authorities   Authority[]
 }
 
-/// One INEC polling unit. The count columns hold the latest reported value
-/// of each figure so the dashboard reads one row per unit; every submission
-/// that produced them is kept in Report.
+/// The three elections held on the day. Every polling unit reports each one.
+enum ElectionType {
+  HOUSE // House of Representatives: Ikeja Federal Constituency
+  SENATE // Senate: Lagos West Senatorial District
+  PRESIDENTIAL
+}
+
+/// One INEC polling unit. The register is shared by all three elections, so
+/// it lives here; each election's figures live in UnitResult.
 model PollingUnit {
   id             String         @id @default(cuid())
   wardId         String
@@ -28,13 +34,17 @@ model PollingUnit {
   name           String
   registered2023 Int? // from the 2023 result sheets, for reference only
   registered     Int? // INEC register posted at the unit on election day
+  /// Legacy single-election (House) columns. The seed moves any figures here
+  /// into UnitResult and clears them; nothing reads them any more. Dropped
+  /// after election day (dropping now would make `db push` refuse to deploy).
   accredited     Int?
   votesCast      Int?
   votesFor       Int?
   votesAgainst   Int?
   rejected       Int?
   isFinal        Boolean        @default(false)
-  lastReportAt   DateTime?
+  lastReportAt   DateTime? // any activity at the unit: a report or a picture
+  results        UnitResult[]
   agents         Agent[]
   reports        Report[]
   photos         Photo[]
@@ -77,28 +87,49 @@ model Agent {
   @@index([pollingUnitId])
 }
 
-/// One timestamped submission. Only the figures the sender filled in are
-/// set; the rest stay null. Admin corrections come in here too.
-model Report {
-  id            String      @id @default(cuid())
+/// The latest reported figures of one election at one unit, so dashboards
+/// read one row per unit and election; every submission is kept in Report.
+model UnitResult {
   pollingUnitId String
-  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  pollingUnit   PollingUnit  @relation(fields: [pollingUnitId], references: [id], onDelete: Cascade)
+  election      ElectionType
+  accredited    Int?
+  votesCast     Int?
+  votesFor      Int? // for the APC candidate
+  votesAgainst  Int? // all other parties
+  rejected      Int?
+  isFinal       Boolean      @default(false)
+  lastReportAt  DateTime?
+
+  @@id([pollingUnitId, election])
+  @@index([election, lastReportAt])
+}
+
+/// One timestamped submission for one election. Only the figures the sender
+/// filled in are set; the rest stay null. Admin corrections come in here too.
+/// `registered` applies to the unit as a whole, whichever election carried it.
+model Report {
+  id            String       @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit  @relation(fields: [pollingUnitId], references: [id])
+  election      ElectionType @default(HOUSE) // reports from before multi-election were all House
   agentId       String?
-  agent         Agent?      @relation(fields: [agentId], references: [id])
+  agent         Agent?       @relation(fields: [agentId], references: [id])
   adminId       String?
-  admin         AdminUser?  @relation(fields: [adminId], references: [id])
+  admin         AdminUser?   @relation(fields: [adminId], references: [id])
   registered    Int?
   accredited    Int?
   votesCast     Int?
   votesFor      Int?
   votesAgainst  Int?
   rejected      Int?
-  isFinal       Boolean     @default(false)
+  isFinal       Boolean      @default(false)
   note          String?
-  clientId      String?     @unique // lets an offline phone resend safely
+  clientId      String?      @unique // lets an offline phone resend safely
   capturedAt    DateTime // phone's clock when the agent pressed send
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime     @default(now())
 
+  @@index([pollingUnitId, election, capturedAt])
   @@index([pollingUnitId, createdAt])
   @@index([createdAt])
 }
@@ -111,19 +142,20 @@ enum PhotoKind {
 
 /// I-Report: a picture from the unit with the agent's comment.
 model Photo {
-  id            String      @id @default(cuid())
+  id            String        @id @default(cuid())
   pollingUnitId String
-  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  pollingUnit   PollingUnit   @relation(fields: [pollingUnitId], references: [id])
   agentId       String?
-  agent         Agent?      @relation(fields: [agentId], references: [id])
-  kind          PhotoKind   @default(GENERAL)
+  agent         Agent?        @relation(fields: [agentId], references: [id])
+  kind          PhotoKind     @default(GENERAL)
+  election      ElectionType? // which election's EC8A, for result sheets
   comment       String?
   fileName      String
   mime          String
   size          Int
   clientId      String? // offline resend key; checked in code (indexed, not unique, so adding it needs no data-loss push)
   capturedAt    DateTime? // phone's clock when the picture was taken
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime      @default(now())
 
   @@index([pollingUnitId, createdAt])
   @@index([createdAt])

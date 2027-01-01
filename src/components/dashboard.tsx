@@ -48,7 +48,7 @@ export function KpiTile({
 }
 
 /** For vs against as a donut, with a 2px surface gap between the two parts. */
-export function ShareDonut({ forV, against, size = 168 }: { forV: number; against: number; size?: number }) {
+export function ShareDonut({ forV, against, forLabel = "APC", size = 168 }: { forV: number; against: number; forLabel?: string; size?: number }) {
   const total = forV + against;
   const r = 42, c = 2 * Math.PI * r, gap = total && forV && against ? 2.2 : 0;
   const forLen = total ? (forV / total) * c : 0;
@@ -62,7 +62,7 @@ export function ShareDonut({ forV, against, size = 168 }: { forV: number; agains
             <title>{`Against: ${fmt(against)} (${Math.round((100 - share) * 10) / 10}%)`}</title>
           </circle>
           <circle cx="50" cy="50" r={r} fill="none" strokeWidth="12" className="stroke-[#5cb8ec]" strokeDasharray={`${Math.max(0, forLen - gap)} ${c}`} strokeDashoffset={-gap / 2} strokeLinecap="butt">
-            <title>{`For Faleke: ${fmt(forV)} (${share}%)`}</title>
+            <title>{`For ${forLabel}: ${fmt(forV)} (${share}%)`}</title>
           </circle>
         </>
       )}

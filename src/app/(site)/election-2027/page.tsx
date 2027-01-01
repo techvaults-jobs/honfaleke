@@ -61,10 +61,10 @@ export default function Election() {
             <p className="text-xs font-bold tracking-[0.24em] text-gold-300 uppercase">For appointed polling unit agents</p>
             <h2 className="mt-3 font-display text-4xl font-semibold">The election-day app</h2>
             <p className="mt-4 max-w-xl text-white/80">
-              Every Faleke 2027 polling unit agent reports from their phone: the live count, the final result, pictures of the signed result sheet, and alerts to the situation room if anything goes wrong. Accounts are created by the campaign office only.
+              Every Faleke 2027 polling unit agent reports all three elections of the day (House of Representatives, Senate and Presidential) from their phone: the live count, the final result, pictures of the signed result sheets, and alerts to the situation room if anything goes wrong. Accounts are created by the campaign office only.
             </p>
             <ul className="mt-6 grid gap-2 text-sm text-white/85 sm:grid-cols-2">
-              {["Live count from every unit", "Works on weak network", "Raise a concern in three taps", "Instant messages from the situation room"].map((t) => (
+              {["Live count for all three elections", "Works on weak network", "Raise a concern in three taps", "Instant messages from the situation room"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><CheckCircle2 className="size-4 text-gold-400" />{t}</li>
               ))}
             </ul>

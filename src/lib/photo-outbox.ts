@@ -1,7 +1,7 @@
 // Pictures waiting for network, kept in the phone's IndexedDB (localStorage
 // is too small for images). Browser-only.
 
-export type QueuedPhoto = { clientId: string; capturedAt: string; kind: string; comment: string; blob: Blob };
+export type QueuedPhoto = { clientId: string; capturedAt: string; kind: string; comment: string; blob: Blob; election?: string };
 
 const DB = "fm_outbox";
 const STORE = "photos";

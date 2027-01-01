@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Download, Fingerprint, FileUp, FlaskConical, LayoutDashboard, Megaphone, ShieldAlert, MapPin, Menu, ShieldCheck, UserCircle2, Users, X, type LucideIcon } from "lucide-react";
+import { Camera, Download, Fingerprint, FileUp, FlaskConical, LayoutDashboard, Megaphone, ShieldAlert, MapPin, Menu, ShieldCheck, UserCircle2, Users, Vote, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +29,12 @@ function items(base: string, badges: Badges): { group: string; items: Item[] }[]
         { href: `${base}/agents/import`, label: "Import agents", icon: FileUp },
         { href: `${base}/team`, label: "Team", icon: ShieldCheck },
         { href: `${base}/security`, label: "Security", icon: Fingerprint },
+      ],
+    },
+    {
+      group: "Setup",
+      items: [
+        { href: `${base}/elections`, label: "Elections", icon: Vote },
         { href: `${base}/demo`, label: "Demo data", icon: FlaskConical },
       ],
     },

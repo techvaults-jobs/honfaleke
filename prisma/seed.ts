@@ -35,6 +35,8 @@ async function main() {
     await prisma.pollingUnit.update({ where: { id: u.id }, data: { name: `Polling unit ${u.code} (name not on 2023 sheet)` } });
   if (unnamed.length) console.log(`seed: labelled ${unnamed.length} unnamed polling units`);
 
+  await moveLegacyResults();
+
   const admins = await prisma.adminUser.count({ where: { role: "ADMIN" } });
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
@@ -47,6 +49,32 @@ async function main() {
   } else if (admins === 0) {
     console.warn("seed: no admin yet. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart.");
   }
+}
+
+/**
+ * Before the app covered three elections, each unit row held one set of
+ * (House of Representatives) figures. Move any such figures into UnitResult
+ * and clear them from the unit, so this does its work once and then finds
+ * nothing. A House result already recorded by the new app is never replaced.
+ */
+async function moveLegacyResults() {
+  const legacy = await prisma.pollingUnit.findMany({
+    where: { OR: [{ accredited: { not: null } }, { votesCast: { not: null } }, { votesFor: { not: null } }, { votesAgainst: { not: null } }, { rejected: { not: null } }, { isFinal: true }] },
+    select: { id: true, accredited: true, votesCast: true, votesFor: true, votesAgainst: true, rejected: true, isFinal: true, lastReportAt: true },
+  });
+  for (const { id, lastReportAt, ...figures } of legacy) {
+    await prisma.$transaction([
+      prisma.unitResult.upsert({
+        where: { pollingUnitId_election: { pollingUnitId: id, election: "HOUSE" } },
+        create: { pollingUnitId: id, election: "HOUSE", ...figures, lastReportAt },
+        update: {},
+      }),
+      prisma.pollingUnit.update({ where: { id }, data: { accredited: null, votesCast: null, votesFor: null, votesAgainst: null, rejected: null, isFinal: false } }),
+    ]);
+  }
+  // Result-sheet pictures from then were House sheets too.
+  const sheets = await prisma.photo.updateMany({ where: { kind: "RESULT_SHEET", election: null }, data: { election: "HOUSE" } });
+  if (legacy.length || sheets.count) console.log(`seed: moved ${legacy.length} House results and ${sheets.count} result sheets to the multi-election layout`);
 }
 
 main()

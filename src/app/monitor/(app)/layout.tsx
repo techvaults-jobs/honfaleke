@@ -6,6 +6,7 @@ import { UserMenu } from "@/components/user-menu";
 import { requireAdmin } from "@/lib/auth";
 import { DEMO_PHONE_PREFIX } from "@/lib/demo";
 import { prisma } from "@/lib/db";
+import { activeElections } from "@/lib/election-settings";
 import { getBase } from "@/lib/hosts";
 import { pushPublicKey } from "@/lib/push";
 import { FlaskConical } from "lucide-react";
@@ -16,8 +17,9 @@ export const dynamic = "force-dynamic";
 
 export default async function MonitorShell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [base, demo, concerns] = await Promise.all([
+  const [base, elections, demo, concerns] = await Promise.all([
     getBase("monitor"),
+    activeElections(),
     prisma.agent.count({ where: { phone: { startsWith: DEMO_PHONE_PREFIX } } }),
     prisma.concern.count({ where: { status: "OPEN" } }),
   ]);
@@ -32,7 +34,7 @@ export default async function MonitorShell({ children }: { children: React.React
             <ApcMark size={30} />
             <span className="font-extrabold tracking-wider text-brand-900">FALEKE <span className="text-gold-500">2027</span></span>
           </div>
-          <p className="hidden text-sm text-muted-foreground lg:block">House of Representatives · Ikeja Federal Constituency · 16 January 2027</p>
+          <p className="hidden text-sm text-muted-foreground lg:block">{elections.length > 1 ? elections.map((e) => e.short).join(" · ") : elections[0].name} · Ikeja Federal Constituency · 16 January 2027</p>
           <div className="flex items-center gap-3">
             <MonitorLive base={base} pushKey={pushPublicKey()} />
             <UserMenu name={admin.name} email={admin.email} role={admin.role} accountHref={`${base}/account`} logout={logoutAdmin} />

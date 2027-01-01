@@ -1,5 +1,7 @@
-// Shared rules for polling unit figures. The field app and its server action
-// both enforce reportProblem() so an agent cannot send impossible numbers;
+// Shared rules for polling unit figures, applied to one election at a time.
+// `registered` is the unit's INEC register, shared by all three elections;
+// the rest belong to one election. The field app and its server action both
+// enforce reportProblem() so an agent cannot send impossible numbers;
 // anomalies() flags what reaches the back office some other way (admin
 // corrections, figures sent before these rules existed).
 
@@ -16,12 +18,26 @@ export const FIGURE_LABELS: Record<keyof Figures, string> = {
   registered: "Registered voters",
   accredited: "Accredited voters",
   votesCast: "Total votes cast",
-  votesFor: "Votes for Faleke (APC)",
+  votesFor: "Votes for APC",
   votesAgainst: "Votes against (all others)",
   rejected: "Rejected / void",
 };
 
 export const FIGURE_KEYS = Object.keys(FIGURE_LABELS) as (keyof Figures)[];
+
+/** Column headings and chips where space is tight. */
+export const FIGURE_SHORT: Record<keyof Figures, string> = {
+  registered: "Registered",
+  accredited: "Accredited",
+  votesCast: "Cast",
+  votesFor: "APC",
+  votesAgainst: "Others",
+  rejected: "Rejected",
+};
+
+/** The figures that belong to one election (everything but the register). */
+export type ResultFigures = Omit<Figures, "registered">;
+export const RESULT_KEYS = FIGURE_KEYS.filter((k) => k !== "registered") as (keyof ResultFigures)[];
 
 export function anomalies(f: Figures): string[] {
   const out: string[] = [];
@@ -42,10 +58,14 @@ export const REGISTER_MAX = 999_999;
 
 /**
  * Why a report from the field cannot be accepted, or null. `sent` is what the
- * agent is sending now; `merged` is the unit's figures with it applied.
+ * agent is sending now; `merged` is the unit's figures for that election with
+ * it applied; `otherAccredited` is the highest accredited figure already sent
+ * for the unit's other elections (the register must cover those too).
  */
-export function reportProblem(sent: Partial<Figures>, merged: Figures, isFinal = false): string | null {
+export function reportProblem(sent: Partial<Figures>, merged: Figures, isFinal = false, otherAccredited = 0): string | null {
   if (sent.registered != null && sent.registered > REGISTER_MAX) return `Registered voters cannot be more than ${fmt(REGISTER_MAX)} at one polling unit. Check the number on the INEC register.`;
+  if (sent.registered != null && sent.registered < otherAccredited)
+    return `Registered voters (${fmt(sent.registered)}) cannot be less than the accredited voters already sent for another election (${fmt(otherAccredited)}).`;
   if (sent.accredited != null && sent.accredited > REGISTER_MAX) return `Accredited voters cannot be more than ${fmt(REGISTER_MAX)} at one polling unit.`;
   if ((sent.votesFor ?? 0) + (sent.votesAgainst ?? 0) > REGISTER_MAX) return `Votes cannot be more than ${fmt(REGISTER_MAX)} at one polling unit.`;
   if (merged.registered != null && merged.accredited != null && merged.accredited > merged.registered)
@@ -70,9 +90,15 @@ export const STATUS_LABEL: Record<UnitStatus, string> = {
 
 const STALE_MS = 30 * 60 * 1000;
 
-export function unitStatus(u: { isFinal: boolean; lastReportAt: Date | null; agentCount: number }, now = Date.now()): UnitStatus {
+/**
+ * Where one election stands at a unit. `resultAt` is that election's last
+ * report; `lastReportAt` is the unit's last activity of any kind, so a unit
+ * counts as quiet only when its agent has gone silent, not while they are
+ * busy with another election.
+ */
+export function unitStatus(u: { isFinal: boolean; resultAt: Date | null; lastReportAt: Date | null; agentCount: number }, now = Date.now()): UnitStatus {
   if (u.isFinal) return "FINAL";
-  if (u.lastReportAt) return now - u.lastReportAt.getTime() > STALE_MS ? "STALE" : "REPORTING";
+  if (u.resultAt) return now - (u.lastReportAt ?? u.resultAt).getTime() > STALE_MS ? "STALE" : "REPORTING";
   return u.agentCount > 0 ? "AWAITING" : "NO_AGENT";
 }
 

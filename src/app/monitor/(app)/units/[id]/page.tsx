@@ -4,12 +4,15 @@ import { KpiTile } from "@/components/dashboard";
 import { Alert } from "@/components/ui/alert";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { ElectionCards } from "@/components/election-tabs";
 import { ShareBar } from "@/components/share-bar";
 import { StatusBadge } from "@/components/status-badge";
 import { TallyChart } from "@/components/tally-chart";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, pct, unitStatus } from "@/lib/figures";
+import { pickElection } from "@/lib/election-settings";
+import type { Election } from "@/lib/elections";
+import { anomalies, FIGURE_KEYS, FIGURE_SHORT, fmt, pct, unitStatus, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { CorrectionForm } from "./correction-form";
 
@@ -17,8 +20,9 @@ export const metadata = { title: "Polling unit" };
 
 const at = (d: Date) => d.toLocaleString("en-NG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 
-export default async function UnitDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function UnitDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
   const { id } = await params;
+  const { elections, current } = await pickElection((await searchParams).e);
   const [admin, base, unit] = await Promise.all([
     requireAdmin(),
     getBase("monitor"),
@@ -26,6 +30,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
       where: { id },
       include: {
         ward: true,
+        results: true,
         agents: { orderBy: { createdAt: "asc" } },
         reports: { orderBy: { capturedAt: "desc" }, include: { agent: { select: { name: true } }, admin: { select: { name: true } } } },
         photos: { orderBy: { createdAt: "desc" }, include: { agent: { select: { name: true } } } },
@@ -34,8 +39,25 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
   ]);
   if (!unit) notFound();
   const active = unit.agents.filter((a) => a.status === "ACTIVE");
-  const status = unitStatus({ isFinal: unit.isFinal, lastReportAt: unit.lastReportAt, agentCount: active.length });
-  const flags = anomalies(unit);
+  const result = unit.results.find((r) => r.election === current.id);
+  const f: Figures = {
+    registered: unit.registered,
+    accredited: result?.accredited ?? null,
+    votesCast: result?.votesCast ?? null,
+    votesFor: result?.votesFor ?? null,
+    votesAgainst: result?.votesAgainst ?? null,
+    rejected: result?.rejected ?? null,
+  };
+  const status = unitStatus({ isFinal: !!result?.isFinal, resultAt: result?.lastReportAt ?? null, lastReportAt: unit.lastReportAt, agentCount: active.length });
+  const flags = anomalies(f);
+  const multi = elections.length > 1;
+  const short = (e: Election | null) => elections.find((x) => x.id === e)?.short ?? e ?? "";
+  const self = `${base}/units/${unit.id}`;
+  const cards = elections.map((info) => {
+    const r = unit.results.find((x) => x.election === info.id);
+    return { info, forV: r?.votesFor ?? 0, against: r?.votesAgainst ?? 0, reporting: r?.lastReportAt ? 1 : 0, final: r?.isFinal ? 1 : 0, units: 1 };
+  });
+  const tally = (f.votesFor ?? 0) + (f.votesAgainst ?? 0);
 
   return (
     <div className="space-y-6">
@@ -51,40 +73,43 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{unit.name}</h1>
             <p className="mt-1 text-sm text-white/70">{unit.ward.name} ward · {active.length ? `Agent: ${active.map((a) => a.name).join(", ")}` : "No agent yet"}</p>
+            {multi && <p className="mt-2 inline-flex rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-gold-300">{current.name} · APC: {current.forLabel}</p>}
             <div className="mt-3 [&_span]:text-white/70"><AutoRefresh /></div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:min-w-80">
             <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-[#5cb8ec]" /> For</p>
-              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(unit.votesFor)}</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-[#5cb8ec]" /> APC</p>
+              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(f.votesFor)}</p>
             </div>
             <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against</p>
-              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(unit.votesAgainst)}</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Others</p>
+              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(f.votesAgainst)}</p>
             </div>
             <p className="col-span-2 text-center text-xs text-white/70">
-              {(unit.votesFor ?? 0) + (unit.votesAgainst ?? 0) ? `${pct(unit.votesFor ?? 0, (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0))}% for us` : "No count yet"}
-              {unit.lastReportAt && ` · last update ${unit.lastReportAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}`}
+              {tally ? `${pct(f.votesFor ?? 0, tally)}% for us` : "No count yet"}
+              {result?.lastReportAt && ` · last update ${result.lastReportAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}`}
             </p>
           </div>
         </div>
       </section>
 
+      {multi && <ElectionCards cards={cards} current={current.id} href={(e) => `${self}?e=${e}`} scope="unit" />}
+
       {flags.length > 0 && <Alert tone="danger"><b>Figures don&apos;t add up:</b> {flags.join(" · ")}</Alert>}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiTile icon={ClipboardList} label="Registered" value={fmt(unit.registered)} sub={unit.registered2023 != null ? `2023 register: ${fmt(unit.registered2023)}` : "INEC register at the unit"} />
-        <KpiTile icon={Users} label="Accredited" value={fmt(unit.accredited)} sub={unit.registered && unit.accredited != null ? `${pct(unit.accredited, unit.registered)}% turnout` : undefined} progress={unit.registered && unit.accredited != null ? pct(unit.accredited, unit.registered) : undefined} tone="gold" />
-        <KpiTile icon={Vote} label="Votes cast" value={fmt(unit.votesCast)} sub={unit.accredited && unit.votesCast != null ? `${pct(unit.votesCast, unit.accredited)}% of accredited` : undefined} />
-        <KpiTile icon={Ban} label="Rejected" value={fmt(unit.rejected)} sub="void ballots" tone="warning" />
+        <KpiTile icon={ClipboardList} label="Registered" value={fmt(f.registered)} sub={unit.registered2023 != null ? `2023 register: ${fmt(unit.registered2023)}` : "INEC register at the unit"} />
+        <KpiTile icon={Users} label="Accredited" value={fmt(f.accredited)} sub={f.registered && f.accredited != null ? `${pct(f.accredited, f.registered)}% turnout` : undefined} progress={f.registered && f.accredited != null ? pct(f.accredited, f.registered) : undefined} tone="gold" />
+        <KpiTile icon={Vote} label="Votes cast" value={fmt(f.votesCast)} sub={f.accredited && f.votesCast != null ? `${pct(f.votesCast, f.accredited)}% of accredited` : undefined} />
+        <KpiTile icon={Ban} label="Rejected" value={fmt(f.rejected)} sub="void ballots" tone="warning" />
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <section className="card p-5">
-          <h2 className="font-semibold">Running count</h2>
+          <h2 className="font-semibold">Running count{multi && ` · ${current.name}`}</h2>
           <p className="mb-3 text-sm text-muted-foreground">Each dot is a report from the agent. Hover for the time and number.</p>
-          <TallyChart points={unit.reports.map((r) => ({ at: r.capturedAt, votesFor: r.votesFor, votesAgainst: r.votesAgainst }))} />
-          <div className="mt-4"><ShareBar forV={unit.votesFor ?? 0} against={unit.votesAgainst ?? 0} /></div>
+          <TallyChart points={unit.reports.filter((r) => r.election === current.id).map((r) => ({ at: r.capturedAt, votesFor: r.votesFor, votesAgainst: r.votesAgainst }))} />
+          <div className="mt-4"><ShareBar forV={f.votesFor ?? 0} against={f.votesAgainst ?? 0} /></div>
         </section>
         <section className="card p-5">
           <h2 className="mb-3 font-semibold">Agents</h2>
@@ -125,7 +150,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               <a key={p.id} href={`/api/photos/${p.id}`} target="_blank" rel="noreferrer" className="block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/photos/${p.id}`} alt={p.comment ?? ""} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
-                <p className="mt-1 text-xs text-muted-foreground">{at(p.createdAt)} · {p.kind === "RESULT_SHEET" ? "Result sheet" : p.kind === "INCIDENT" ? "⚠ Incident" : "Situation"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{at(p.createdAt)} · {p.kind === "RESULT_SHEET" ? `${multi ? `${short(p.election ?? "HOUSE")} ` : ""}Result sheet` : p.kind === "INCIDENT" ? "⚠ Incident" : "Situation"}</p>
                 {p.comment && <p className="text-sm">{p.comment}</p>}
               </a>
             ))}
@@ -134,20 +159,22 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
       )}
 
       <section className="card overflow-x-auto">
-        <h2 className="border-b border-border px-5 py-3 font-semibold">Full history ({unit.reports.length})</h2>
+        <h2 className="border-b border-border px-5 py-3 font-semibold">Full history{multi && ", every election"} ({unit.reports.length})</h2>
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left text-xs text-muted-foreground uppercase">
             <tr>
               <th className="px-4 py-2">Time</th>
+              {multi && <th className="px-3 py-2">Election</th>}
               <th className="px-3 py-2">By</th>
-              {FIGURE_KEYS.map((k) => <th key={k} className="px-3 py-2 text-right">{FIGURE_LABELS[k].split(" (")[0].replace("Votes ", "").replace(" voters", "")}</th>)}
+              {FIGURE_KEYS.map((k) => <th key={k} className="px-3 py-2 text-right">{FIGURE_SHORT[k]}</th>)}
               <th className="px-3 py-2">Note</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {unit.reports.map((r) => (
-              <tr key={r.id} className={r.adminId ? "bg-gold-100/50" : ""}>
+              <tr key={r.id} className={r.adminId ? "bg-gold-100/50" : r.election !== current.id && multi ? "text-muted-foreground" : ""}>
                 <td className="px-4 py-2 whitespace-nowrap tabular-nums">{at(r.capturedAt)}{r.isFinal && <span className="ml-1.5 rounded bg-brand-800 px-1 text-[10px] font-bold text-white">FINAL</span>}</td>
+                {multi && <td className="px-3 py-2 text-xs font-semibold whitespace-nowrap">{short(r.election)}</td>}
                 <td className="px-3 py-2 text-xs">{r.admin ? `${r.admin.name} (office)` : r.agent?.name}</td>
                 {FIGURE_KEYS.map((k) => <td key={k} className="px-3 py-2 text-right tabular-nums">{r[k] != null ? fmt(r[k]) : ""}</td>)}
                 <td className="px-3 py-2 text-xs text-muted-foreground">{r.note}</td>
@@ -162,7 +189,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
         <section className="card p-5">
           <h2 className="font-semibold">Back-office entry</h2>
           <p className="mb-3 text-sm text-muted-foreground">For figures phoned in, or to correct a mistake. It is added to the history — nothing is overwritten.</p>
-          <CorrectionForm pollingUnitId={unit.id} />
+          <CorrectionForm key={current.id} pollingUnitId={unit.id} elections={elections.map((e) => ({ id: e.id, name: e.name }))} election={current.id} />
         </section>
       )}
     </div>

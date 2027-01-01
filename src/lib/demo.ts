@@ -7,7 +7,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { FIGURE_KEYS, type Figures } from "./figures";
+import { activeElections } from "./election-settings";
+import type { Election } from "./elections";
+import { RESULT_KEYS, type Figures, type ResultFigures } from "./figures";
 import { raiseConcern } from "./messaging";
 import { generatePin, hashPin } from "./pin";
 import { recordReport } from "./reports";
@@ -61,23 +63,32 @@ const LIVE_CONCERNS = [
 type Step = Partial<Figures> & { isFinal?: boolean; note?: string };
 type Unit = { id: string; registered2023: number | null; wardCode: string };
 
-/** The reports an agent would send through the day, in order. */
-function plan(u: Unit): Step[] {
-  const r = rng(u.id);
+// A few voters skip the lower races, and the APC share differs by race.
+const TURNOUT: Record<Election, number> = { PRESIDENTIAL: 1, SENATE: 0.985, HOUSE: 0.97 };
+const SWING: Record<Election, number> = { HOUSE: 0.04, SENATE: -0.03, PRESIDENTIAL: 0 };
+
+/**
+ * The reports an agent would send through the day for one election, in
+ * order. The register is the unit's, so only the first open election sends it.
+ */
+function plan(u: Unit, election: Election, sendsRegister: boolean): Step[] {
+  const base = rng(u.id);
+  const registered = Math.round((u.registered2023 ?? 350 + base() * 450) * (1.02 + base() * 0.08));
+  const turnout = 0.22 + base() * 0.24;
+  const r = rng(`${u.id}-${election}`);
   const ward = rng(u.wardCode);
-  const registered = Math.round((u.registered2023 ?? 350 + r() * 450) * (1.02 + r() * 0.08));
-  const accredited = Math.round(registered * (0.22 + r() * 0.24));
+  const accredited = Math.round(registered * turnout * TURNOUT[election]);
   // About one unit in twenty-five reports over-voting, so the flags show up.
   const votesCast = r() < 0.04 ? accredited + 6 + Math.floor(r() * 20) : Math.max(0, accredited - Math.floor(r() * 4));
   const rejected = Math.round(votesCast * (0.005 + r() * 0.025));
   const valid = votesCast - rejected;
-  const share = Math.min(0.88, Math.max(0.3, 0.5 + ward() * 0.2 + (r() - 0.5) * 0.3));
+  const share = Math.min(0.88, Math.max(0.3, 0.5 + ward() * 0.2 + SWING[election] + (r() - 0.5) * 0.3));
   const votesFor = Math.round(valid * share);
   const votesAgainst = valid - votesFor;
   const part = (n: number, f: number) => Math.round(n * f);
   const remark = r() < 0.3 ? pick(r, ["BVAS slow at first, now fine.", "Long queue, voters patient.", "Security present.", "Some voters could not find their names."]) : undefined;
   return [
-    { registered, note: "Materials arrived. Voting started." },
+    sendsRegister ? { registered, note: "Materials arrived. Voting started." } : { accredited: part(accredited, 0.15) },
     { accredited: part(accredited, 0.3), note: remark },
     { accredited: part(accredited, 0.6) },
     { accredited: part(accredited, 0.85) },
@@ -145,8 +156,9 @@ export function loadDemo(): Promise<{ pin: string }> {
   });
 }
 
-/** Writes the history of a day already under way, ending now. */
+/** Writes the history of a day already under way, ending now, for every open election. */
 async function backfill(unitIds: string[]) {
+  const elections = (await activeElections()).map((e) => e.id);
   const units = await prisma.pollingUnit.findMany({
     where: { id: { in: unitIds } },
     select: { id: true, registered2023: true, ward: { select: { code: true } }, agents: { where: demoAgents, select: { id: true }, take: 1 } },
@@ -155,34 +167,45 @@ async function backfill(unitIds: string[]) {
   const now = Date.now();
   const min = 60_000;
   const reports: Prisma.ReportCreateManyInput[] = [];
+  const results: Prisma.UnitResultCreateManyInput[] = [];
   const updates: Prisma.PrismaPromise<unknown>[] = [];
   const reporting: { unitId: string; agentId: string; at: Date }[] = [];
   for (const u of units) {
     const agentId = u.agents[0]?.id;
     if (!agentId) continue;
-    const steps = plan({ id: u.id, registered2023: u.registered2023, wardCode: u.ward.code });
     // Spread units across the day: some still waiting, many counting, a quarter final.
     const x = r();
-    const done = x < 0.1 ? 0 : x < 0.25 ? 1 + Math.floor(r() * 2) : x < 0.5 ? 3 + Math.floor(r() * 3) : x < 0.75 ? 6 + Math.floor(r() * 2) : steps.length;
-    if (!done) continue;
-    let at = now - Math.round(r() ** 3 * 45 * min) - min;
-    const times: number[] = [];
-    for (let i = 0; i < done; i++, at -= Math.round((12 + r() * 14) * min)) times.unshift(at);
-    const current: Step = {};
-    steps.slice(0, done).forEach((s, i) => {
-      const t = new Date(times[i]);
-      const figures: Partial<Figures> = {};
-      for (const k of FIGURE_KEYS) if (s[k] != null) figures[k] = current[k] = s[k];
-      reports.push({ ...figures, pollingUnitId: u.id, agentId, isFinal: !!s.isFinal, note: s.note ?? null, clientId: DEMO_ID + randomUUID(), capturedAt: t, createdAt: t });
-    });
-    const last = new Date(times[done - 1]);
+    const progress = x < 0.1 ? 0 : x < 0.25 ? 0.2 : x < 0.5 ? 0.5 : x < 0.75 ? 0.8 : 1;
+    if (!progress) continue;
+    let registered: number | undefined;
+    let last = 0;
+    for (const election of elections) {
+      const steps = plan({ id: u.id, registered2023: u.registered2023, wardCode: u.ward.code }, election, election === elections[0]);
+      // The races at one unit move together, give or take a step.
+      const done = progress === 1 ? steps.length : Math.max(1, Math.min(steps.length - 1, Math.round(progress * steps.length) + Math.floor(r() * 3) - 1));
+      let at = now - Math.round(r() ** 3 * 45 * min) - min;
+      const times: number[] = [];
+      for (let i = 0; i < done; i++, at -= Math.round((12 + r() * 14) * min)) times.unshift(at);
+      const current: Partial<ResultFigures> = {};
+      steps.slice(0, done).forEach((s, i) => {
+        const t = new Date(times[i]);
+        const figures: Partial<ResultFigures> = {};
+        for (const k of RESULT_KEYS) if (s[k] != null) figures[k] = current[k] = s[k];
+        if (s.registered != null) registered = s.registered;
+        reports.push({ ...figures, registered: s.registered ?? null, election, pollingUnitId: u.id, agentId, isFinal: !!s.isFinal, note: s.note ?? null, clientId: DEMO_ID + randomUUID(), capturedAt: t, createdAt: t });
+      });
+      const end = times[done - 1];
+      last = Math.max(last, end);
+      results.push({ pollingUnitId: u.id, election, ...current, isFinal: done === steps.length, lastReportAt: new Date(end) });
+    }
     updates.push(
-      prisma.pollingUnit.update({ where: { id: u.id }, data: { ...current, isFinal: done === steps.length, lastReportAt: last } }),
-      prisma.agent.update({ where: { id: agentId }, data: { lastSeenAt: last } }),
+      prisma.pollingUnit.update({ where: { id: u.id }, data: { ...(registered != null && { registered }), lastReportAt: new Date(last) } }),
+      prisma.agent.update({ where: { id: agentId }, data: { lastSeenAt: new Date(last) } }),
     );
-    reporting.push({ unitId: u.id, agentId, at: last });
+    reporting.push({ unitId: u.id, agentId, at: new Date(last) });
   }
   await prisma.report.createMany({ data: reports });
+  await prisma.unitResult.createMany({ data: results, skipDuplicates: true });
   await prisma.$transaction(updates);
   for (let i = 0; i < Math.min(14, reporting.length); i++) {
     const p = reporting[Math.floor(r() * reporting.length)];
@@ -224,7 +247,7 @@ async function seedMessages(reporting: { unitId: string; agentId: string; at: Da
   }
   const sent = [
     { title: "Polls are open: send your registered voters figure", body: "Good morning agents. As soon as you arrive, send the number of registered voters from the INEC register pasted at your unit. Thank you for serving.", priority: "NORMAL" as const, at: 200 },
-    { title: "Counting has started: send counts every 5–10 minutes", body: "Send the running total for and against every 5–10 minutes until counting ends. Then send the final result and a picture of the result sheet.", priority: "NORMAL" as const, at: 25 },
+    { title: "Counting has started: send counts every 5–10 minutes", body: "Send the running total for and against every 5–10 minutes for each election until counting ends. Then send each final result and a picture of its result sheet.", priority: "NORMAL" as const, at: 25 },
   ];
   for (const a of sent) {
     const row = await prisma.announcement.create({ data: { title: a.title, body: a.body, priority: a.priority, isDemo: true, createdAt: new Date(now - a.at * min) } });
@@ -242,25 +265,31 @@ async function addPhoto(pollingUnitId: string, agentId: string, p: (typeof PHOTO
   });
 }
 
-/** One round of live activity: a few demo agents send their next report. */
+/** One round of live activity: a few demo agents send their next report in one of their elections. */
 export function demoTick() {
   return exclusive(async () => {
-    const units = await prisma.pollingUnit.findMany({
-      where: { isFinal: false, agents: { some: demoAgents } },
-      select: { id: true, registered2023: true, ward: { select: { code: true } }, agents: { where: demoAgents, select: { id: true }, take: 1 }, _count: { select: { reports: true } } },
+    const elections = (await activeElections()).map((e) => e.id);
+    const staffed = await prisma.pollingUnit.findMany({
+      where: { agents: { some: demoAgents } },
+      select: { id: true, registered2023: true, ward: { select: { code: true } }, agents: { where: demoAgents, select: { id: true }, take: 1 }, results: { where: { isFinal: true }, select: { election: true } } },
     });
+    const units = staffed
+      .map((u) => ({ ...u, open: elections.filter((e) => !u.results.some((x) => x.election === e)) }))
+      .filter((u) => u.open.length);
     if (!units.length) {
-      // Every demo unit has its final result: start the day again.
-      if (await prisma.agent.count({ where: demoAgents })) await restart();
+      // Every demo unit has every final result: start the day again.
+      if (staffed.length) await restart();
       return;
     }
     const r = Math.random;
     const batch = units.sort(() => r() - 0.5).slice(0, 3 + Math.floor(r() * 4));
     for (const u of batch) {
-      const steps = plan({ id: u.id, registered2023: u.registered2023, wardCode: u.ward.code });
-      const step = steps[Math.min(u._count.reports, steps.length - 1)];
+      const election = pick(r, u.open);
+      const steps = plan({ id: u.id, registered2023: u.registered2023, wardCode: u.ward.code }, election, election === elections[0]);
+      const sent = await prisma.report.count({ where: { pollingUnitId: u.id, election } });
+      const step = steps[Math.min(sent, steps.length - 1)];
       const agentId = u.agents[0].id;
-      await recordReport({ ...step, pollingUnitId: u.id, agentId, clientId: DEMO_ID + randomUUID() });
+      await recordReport({ ...step, election, pollingUnitId: u.id, agentId, clientId: DEMO_ID + randomUUID() });
       await prisma.agent.update({ where: { id: agentId }, data: { lastSeenAt: new Date() } });
     }
     if (r() < 0.06) await addPhoto(batch[0].id, batch[0].agents[0].id, pick(r, PHOTOS), new Date());
@@ -306,18 +335,28 @@ async function clearActivity() {
   return new Set([...photos, ...reports].map((x) => x.pollingUnitId));
 }
 
-/** Rebuilds a unit's current figures from whatever (real) reports remain. */
+/** Rebuilds a unit's current figures, per election, from whatever (real) reports remain. */
 async function recompute(unitIds: string[]) {
   for (const id of unitIds) {
     const left = await prisma.report.findMany({ where: { pollingUnitId: id }, orderBy: { capturedAt: "asc" } });
     const lastPhoto = await prisma.photo.findFirst({ where: { pollingUnitId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-    const figures: Figures = { registered: null, accredited: null, votesCast: null, votesFor: null, votesAgainst: null, rejected: null };
-    for (const rep of left) for (const k of FIGURE_KEYS) if (rep[k] != null) figures[k] = rep[k];
+    let registered: number | null = null;
+    const results = new Map<Election, Prisma.UnitResultCreateManyInput>();
+    for (const rep of left) {
+      if (rep.registered != null) registered = rep.registered;
+      const figures: Partial<ResultFigures> = {};
+      for (const k of RESULT_KEYS) if (rep[k] != null) figures[k] = rep[k];
+      if (!Object.keys(figures).length && !rep.isFinal) continue;
+      const prev = results.get(rep.election);
+      const at = Math.max(prev?.lastReportAt ? new Date(prev.lastReportAt).getTime() : 0, rep.createdAt.getTime());
+      results.set(rep.election, { ...prev, ...figures, pollingUnitId: id, election: rep.election, isFinal: !!prev?.isFinal || rep.isFinal, lastReportAt: new Date(at) });
+    }
     const times = [...left.map((x) => x.createdAt.getTime()), lastPhoto?.createdAt.getTime() ?? 0].filter(Boolean);
-    await prisma.pollingUnit.update({
-      where: { id },
-      data: { ...figures, isFinal: left.some((x) => x.isFinal), lastReportAt: times.length ? new Date(Math.max(...times)) : null },
-    });
+    await prisma.$transaction([
+      prisma.unitResult.deleteMany({ where: { pollingUnitId: id } }),
+      prisma.unitResult.createMany({ data: [...results.values()] }),
+      prisma.pollingUnit.update({ where: { id }, data: { registered, lastReportAt: times.length ? new Date(Math.max(...times)) : null } }),
+    ]);
   }
 }
 

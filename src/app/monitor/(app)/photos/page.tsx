@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { prisma } from "@/lib/db";
+import { activeElections } from "@/lib/election-settings";
 import { getBase } from "@/lib/hosts";
 
 export const metadata = { title: "I-Reports" };
@@ -10,8 +11,9 @@ const KINDS = { GENERAL: "Situation", INCIDENT: "Incident", RESULT_SHEET: "Resul
 export default async function Photos({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const { kind } = await searchParams;
   const k = kind && kind in KINDS ? (kind as keyof typeof KINDS) : undefined;
-  const [base, photos] = await Promise.all([
+  const [base, elections, photos] = await Promise.all([
     getBase("monitor"),
+    activeElections(),
     prisma.photo.findMany({
       where: k ? { kind: k } : {},
       orderBy: { createdAt: "desc" },
@@ -40,7 +42,7 @@ export default async function Photos({ searchParams }: { searchParams: Promise<{
             </a>
             <div className="space-y-1 p-3 text-sm">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className={`rounded px-1.5 py-0.5 font-semibold ${p.kind === "INCIDENT" ? "bg-danger-soft text-danger" : p.kind === "RESULT_SHEET" ? "bg-brand-100 text-brand-800" : "bg-muted text-foreground"}`}>{KINDS[p.kind]}</span>
+                <span className={`rounded px-1.5 py-0.5 font-semibold ${p.kind === "INCIDENT" ? "bg-danger-soft text-danger" : p.kind === "RESULT_SHEET" ? "bg-brand-100 text-brand-800" : "bg-muted text-foreground"}`}>{p.kind === "RESULT_SHEET" && elections.length > 1 ? `${elections.find((e) => e.id === (p.election ?? "HOUSE"))?.short ?? "House"} result sheet` : KINDS[p.kind]}</span>
                 <span className="text-muted-foreground">{p.createdAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}</span>
               </div>
               <Link href={`${base}/units/${p.pollingUnitId}`} className="block font-medium text-primary hover:underline">

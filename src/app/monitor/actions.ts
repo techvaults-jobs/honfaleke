@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentAdminSession, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { readElections } from "@/lib/election-settings";
+import { parseElection } from "@/lib/elections";
 import { FIGURE_KEYS, parseCount, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
@@ -132,6 +134,9 @@ export async function updateAgent(_: ActionState, form: FormData): Promise<Actio
 export async function correctUnit(_: ActionState, form: FormData): Promise<ActionState> {
   const admin = await requireAdmin({ write: true });
   const pollingUnitId = String(form.get("pollingUnitId"));
+  // The back office may correct any of the three, even one closed to agents.
+  const election = (await readElections()).find((e) => e.id === parseElection(form.get("election")));
+  if (!election) return { error: "Choose the election." };
   const figures: Partial<Figures> = {};
   for (const k of FIGURE_KEYS) {
     const v = parseCount(form.get(k));
@@ -141,7 +146,7 @@ export async function correctUnit(_: ActionState, form: FormData): Promise<Actio
   const note = String(form.get("note") ?? "").trim();
   if (!Object.keys(figures).length) return { error: "Enter at least one figure." };
   if (note.length < 3) return { error: "Say why you are correcting it (e.g. 'agent phoned in')." };
-  await recordReport({ ...figures, pollingUnitId, adminId: admin.id, isFinal: form.get("isFinal") === "on", note });
+  await recordReport({ ...figures, pollingUnitId, election: election.id, adminId: admin.id, isFinal: form.get("isFinal") === "on", note });
   refresh();
   return { ok: "Saved. It is in the unit's history as a back-office entry." };
 }

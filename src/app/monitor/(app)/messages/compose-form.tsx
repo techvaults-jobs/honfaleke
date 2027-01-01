@@ -9,7 +9,7 @@ import { sendAnnouncement, type MsgState } from "../../messaging-actions";
 
 const TEMPLATES = [
   { title: "Send your accreditation figure", body: "Please send the number of accredited voters at your unit now, then update every 30 minutes.", priority: "NORMAL" },
-  { title: "Counting has started: send counts every 5–10 minutes", body: "Send the running total for and against every 5–10 minutes until counting ends. Then send the final result and a picture of the result sheet.", priority: "NORMAL" },
+  { title: "Counting has started: send counts every 5–10 minutes", body: "Choose the election at the top of the app (Reps, Senate or President) and send its running total for and against every 5–10 minutes until counting ends. Then send its final result and a picture of its result sheet. Do the same for each election.", priority: "NORMAL" },
   { title: "Security alert: stay safe", body: "There are reports of trouble in some units. Do not argue or fight. Move to safety, then raise a concern from the app or call 112.", priority: "URGENT" },
 ];
 

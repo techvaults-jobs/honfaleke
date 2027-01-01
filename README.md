@@ -2,11 +2,13 @@
 
 One Next.js app for **Hon. Abiodun James Faleke (APC)**, Member of the House of Representatives for **Ikeja Federal Constituency**, Lagos, and Chairman of the House Committee on Finance. Election day: **Saturday 16 January 2027**.
 
+The same day holds three elections, and every polling unit in the constituency reports all three: **House of Representatives** (Ikeja Federal Constituency), **Senate** (Lagos West) and **Presidential**. Each has its own live count, final result and result sheet; figures cover the constituency's polling units only.
+
 | Path | Who | What |
 |---|---|---|
 | `/` and the site pages | The public | Biography, the Ikeja Ledger (projects), legislative record, constituency and wards, press, Election 2027 voter guide |
-| `/field` | Polling unit agents (phones, installable PWA) | Live count, final count, I-Report pictures, raise a concern, messages from the situation room |
-| `/monitor` | Campaign back office | Live totals per ward and unit, flags, pictures, concerns and escalation, announcements, agents and PINs, CSV export |
+| `/field` | Polling unit agents (phones, installable PWA) | Registered voters once, then for each election (Reps · Senate · President): live count, final count and result sheet; I-Report pictures, raise a concern, messages from the situation room |
+| `/monitor` | Campaign back office | A card per election and live totals per ward and unit for each, flags from every election, pictures, concerns and escalation, announcements, agents and PINs, elections setup (APC candidate names, open/close), CSV export |
 
 Set `FIELD_HOST` / `MONITOR_HOST` to serve the two apps on their own subdomains (e.g. `field.honfaleke.com`, `monitoring.honfaleke.com`); on any other host they live under `/field` and `/monitor`. The website is indexed; `/field`, `/monitor` and `/api` send `noindex` and are disallowed in `robots.txt`.
 
@@ -19,6 +21,12 @@ Photos of Ikeja are openly licensed from Wikimedia Commons and credited on the p
 ## Polling units
 
 `prisma/data/polling-units.json`: the 10 INEC wards (registration areas) of Ikeja LGA (code 11) and their 360 polling units, from INEC's *Directory of Polling Units, Lagos (revised January 2015)*. INEC created more units in 2021; add them to the JSON (the seed only adds missing units and never overwrites figures).
+
+## Three elections
+
+Each unit's INEC register is one number, shared by the three elections (it locks once any final count is sent). Each election's current figures are in `UnitResult` (one row per unit and election); every submission is in `Report`, tagged with its election, and result-sheet pictures carry theirs. The back office sets the APC candidate shown for each election, and can close one, under **Setup → Elections** (closed elections keep their figures).
+
+Before three elections were supported, the unit row held one set of House figures: the seed moves any such figures into `UnitResult` once and clears them. Those legacy columns are kept in the schema only so that `db push` never refuses a deploy; drop them after election day.
 
 ## Agents
 

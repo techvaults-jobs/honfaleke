@@ -1,25 +1,70 @@
+import type { ElectionType } from "@prisma/client";
 import { prisma } from "./db";
+import type { Election } from "./elections";
 import { anomalies, unitStatus, type UnitStatus } from "./figures";
 
-export type UnitRow = Awaited<ReturnType<typeof loadUnits>>[number];
+type RawUnit = Awaited<ReturnType<typeof loadRaw>>[number];
+export type UnitRow = ReturnType<typeof shape>;
+/** Where each election stands at a unit, for the compact per-election markers. */
+export type ElectionMark = { election: ElectionType; isFinal: boolean; reporting: boolean };
 
-/** Every polling unit with its current figures, status and flags. */
-export async function loadUnits(where: { wardId?: string } = {}) {
-  const units = await prisma.pollingUnit.findMany({
+/** Every polling unit with the figures of all three elections. */
+function loadRaw(where: { wardId?: string } = {}) {
+  return prisma.pollingUnit.findMany({
     where,
     orderBy: [{ ward: { code: "asc" } }, { code: "asc" }],
-    include: {
+    select: {
+      id: true,
+      wardId: true,
+      code: true,
+      name: true,
+      registered: true,
+      registered2023: true,
+      lastReportAt: true,
       ward: { select: { code: true, name: true } },
       agents: { where: { status: "ACTIVE" }, select: { id: true, name: true, phone: true, lastSeenAt: true } },
+      results: true,
       _count: { select: { photos: true } },
     },
   });
+}
+
+/** One unit as seen for one election: its figures, status and flags. */
+function shape(u: RawUnit, election: Election, now: number) {
+  const { results, ...unit } = u;
+  const r = results.find((x) => x.election === election);
+  const figures = {
+    registered: u.registered,
+    accredited: r?.accredited ?? null,
+    votesCast: r?.votesCast ?? null,
+    votesFor: r?.votesFor ?? null,
+    votesAgainst: r?.votesAgainst ?? null,
+    rejected: r?.rejected ?? null,
+  };
+  const isFinal = r?.isFinal ?? false;
+  const resultAt = r?.lastReportAt ?? null;
+  return {
+    ...unit,
+    ...figures,
+    isFinal,
+    resultAt,
+    marks: results.map((x): ElectionMark => ({ election: x.election, isFinal: x.isFinal, reporting: !!x.lastReportAt })),
+    status: unitStatus({ isFinal, resultAt, lastReportAt: u.lastReportAt, agentCount: u.agents.length }, now) as UnitStatus,
+    flags: anomalies(figures),
+  };
+}
+
+/** Every polling unit with its current figures, status and flags for one election. */
+export async function loadUnits(election: Election, where: { wardId?: string } = {}) {
   const now = Date.now();
-  return units.map((u) => ({
-    ...u,
-    status: unitStatus({ isFinal: u.isFinal, lastReportAt: u.lastReportAt, agentCount: u.agents.length }, now) as UnitStatus,
-    flags: anomalies(u),
-  }));
+  return (await loadRaw(where)).map((u) => shape(u, election, now));
+}
+
+/** The same units seen for each election, from one query. */
+export async function loadUnitsByElection(elections: Election[]) {
+  const raw = await loadRaw();
+  const now = Date.now();
+  return new Map(elections.map((e) => [e, raw.map((u) => shape(u, e, now))]));
 }
 
 export function totals(units: UnitRow[]) {
@@ -41,7 +86,7 @@ export function totals(units: UnitRow[]) {
   };
   for (const u of units) {
     if (u.agents.length) t.withAgent++;
-    if (u.lastReportAt) t.reporting++;
+    if (u.resultAt) t.reporting++;
     if (u.isFinal) t.final++;
     if (u.flags.length) t.flagged++;
     t.registered += u.registered ?? 0;
@@ -76,10 +121,10 @@ export function daysToElection(now = Date.now()) {
   return Math.ceil((ELECTION - now) / 86_400_000);
 }
 
-/** Reports received per 30 minutes over the last 12 hours. */
-export async function activityBuckets(now = Date.now()) {
+/** Reports received per 30 minutes over the last 12 hours, for one election or all. */
+export async function activityBuckets(election?: Election, now = Date.now()) {
   const since = Math.floor((now - 12 * 3600_000) / BUCKET) * BUCKET;
-  const recent = await prisma.report.findMany({ where: { createdAt: { gte: new Date(since) } }, select: { createdAt: true } });
+  const recent = await prisma.report.findMany({ where: { createdAt: { gte: new Date(since) }, ...(election && { election }) }, select: { createdAt: true } });
   const buckets = Array.from({ length: 24 }, (_, i) => ({ start: new Date(since + i * BUCKET), count: 0 }));
   for (const r of recent) {
     const i = Math.floor((r.createdAt.getTime() - since) / BUCKET);

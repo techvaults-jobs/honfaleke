@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentAgent, currentAgentSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { activeElections } from "@/lib/election-settings";
+import { ELECTIONS, parseElection } from "@/lib/elections";
 import { FIGURE_KEYS, REGISTER_MAX, reportProblem, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
@@ -80,6 +82,8 @@ const count = z.number().int().min(0).max(REGISTER_MAX).nullable().optional();
 const reportSchema = z.object({
   clientId: z.string().uuid(),
   capturedAt: z.string().datetime(),
+  // Reports saved on a phone before the app covered three elections are House.
+  election: z.enum(ELECTIONS).default("HOUSE"),
   registered: count,
   accredited: count,
   votesCast: count,
@@ -90,7 +94,7 @@ const reportSchema = z.object({
   note: z.string().max(500).nullable().optional(),
 });
 
-export type ReportInput = z.infer<typeof reportSchema>;
+export type ReportInput = z.input<typeof reportSchema>;
 
 /** Plain-object input so the phone can queue it while offline and resend. */
 export async function submitReport(input: ReportInput): Promise<{ ok: true } | { ok: false; error: string; retry?: boolean }> {
@@ -104,18 +108,29 @@ export async function submitReport(input: ReportInput): Promise<{ ok: true } | {
   if (!hasFigure && !d.note) return { ok: false, error: "Nothing to send." };
 
   if (rateLimited(`report:${agent.id}`, 60, 60_000)) return { ok: false, error: "Too many sends in one minute. Wait a moment and send again." };
-  const unit = await prisma.pollingUnit.findUniqueOrThrow({ where: { id: agent.pollingUnitId } });
+  const election = (await activeElections()).find((e) => e.id === d.election);
+  if (!election) return { ok: false, error: "That election is not open for reporting. Reload the app." };
+  const [unit, results] = await Promise.all([
+    prisma.pollingUnit.findUniqueOrThrow({ where: { id: agent.pollingUnitId }, select: { registered: true } }),
+    prisma.unitResult.findMany({ where: { pollingUnitId: agent.pollingUnitId } }),
+  ]);
+  const result = results.find((r) => r.election === election.id);
   // A final count is locked for agents; only the back office can change it.
-  if (unit.isFinal) return { ok: false, error: "The final count for your unit is already in. Call the situation room to correct it." };
+  if (result?.isFinal) return { ok: false, error: `The final ${election.name} count for your unit is already in. Call the situation room to correct it.` };
+  // Every final count was checked against the register, so it locks too.
+  if (d.registered != null && d.registered !== unit.registered && results.some((r) => r.isFinal))
+    return { ok: false, error: "Registered voters is locked because a final count has been sent. Call the situation room to correct it." };
   const sent: Partial<Figures> = {};
   for (const k of FIGURE_KEYS) if (d[k] != null) sent[k] = d[k];
-  const merged = Object.fromEntries(FIGURE_KEYS.map((k) => [k, sent[k] ?? unit[k]])) as Figures;
-  const problem = reportProblem(sent, merged, d.isFinal);
+  const current: Figures = { registered: unit.registered, accredited: result?.accredited ?? null, votesCast: result?.votesCast ?? null, votesFor: result?.votesFor ?? null, votesAgainst: result?.votesAgainst ?? null, rejected: result?.rejected ?? null };
+  const merged = Object.fromEntries(FIGURE_KEYS.map((k) => [k, sent[k] ?? current[k]])) as Figures;
+  const otherAccredited = Math.max(0, ...results.filter((r) => r.election !== election.id).map((r) => r.accredited ?? 0));
+  const problem = reportProblem(sent, merged, d.isFinal, otherAccredited);
   if (problem) return { ok: false, error: problem };
 
   // Trust the phone's clock for ordering, but not if it is in the future.
   const captured = new Date(Math.min(new Date(d.capturedAt).getTime(), Date.now()));
-  await recordReport({ ...d, capturedAt: captured, pollingUnitId: agent.pollingUnitId, agentId: agent.id });
+  await recordReport({ ...d, election: election.id, capturedAt: captured, pollingUnitId: agent.pollingUnitId, agentId: agent.id });
   await prisma.agent.update({ where: { id: agent.id }, data: { lastSeenAt: new Date() } });
   return { ok: true };
 }
@@ -127,6 +142,8 @@ export async function submitPhoto(_: FormState, form: FormData): Promise<FormSta
   if (!(file instanceof File) || file.size === 0) return { error: "Take or choose a picture first." };
   if (rateLimited(`photo:${agent.id}`, 30, 10 * 60_000)) return { error: "Too many pictures in a short time. Wait a few minutes." };
   const kind = z.enum(["INCIDENT", "RESULT_SHEET", "GENERAL"]).catch("GENERAL").parse(form.get("kind"));
+  // A result sheet belongs to one election's EC8A; a picture from an older app is House.
+  const election = kind === "RESULT_SHEET" ? (parseElection(form.get("election")) ?? "HOUSE") : null;
   const comment = String(form.get("comment") ?? "").trim().slice(0, 1000) || null;
   const clientId = z.string().uuid().safeParse(form.get("clientId")).data ?? null;
   const capturedRaw = z.string().datetime().safeParse(form.get("capturedAt")).data;
@@ -135,7 +152,7 @@ export async function submitPhoto(_: FormState, form: FormData): Promise<FormSta
   if (clientId && (await prisma.photo.findFirst({ where: { clientId }, select: { id: true } }))) return { ok: "Picture already received." };
   try {
     const saved = await savePhoto(file);
-    await prisma.photo.create({ data: { ...saved, kind, comment, clientId, capturedAt, pollingUnitId: agent.pollingUnitId, agentId: agent.id } });
+    await prisma.photo.create({ data: { ...saved, kind, election, comment, clientId, capturedAt, pollingUnitId: agent.pollingUnitId, agentId: agent.id } });
     await prisma.pollingUnit.update({ where: { id: agent.pollingUnitId }, data: { lastReportAt: new Date() } });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Upload failed. Try again." };
