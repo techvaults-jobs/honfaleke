@@ -1,8 +1,8 @@
 import { AlertTriangle, Ban, Camera, CheckCircle2, ClipboardList, MapPin, Radio, ShieldAlert, ShieldCheck, UserCheck, Users, Vote } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { ApcMark } from "@/components/apc-flag";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { CandidatePhoto } from "@/components/candidate-photo";
 import { ActivityChart, Avatar, KpiTile, ShareDonut, WardBoard } from "@/components/dashboard";
 import { ElectionCards } from "@/components/election-tabs";
 import { StatusBadge } from "@/components/status-badge";
@@ -13,7 +13,6 @@ import type { Election } from "@/lib/elections";
 import { FIGURE_KEYS, FIGURE_SHORT, fmt, pct } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { activityBuckets, byWard, daysToElection, loadUnitsByElection, totals } from "@/lib/stats";
-import portrait from "../../../../public/images/faleke-portrait.webp";
 
 export const metadata = { title: "Overview" };
 
@@ -70,11 +69,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       {/* Situation-room banner */}
       <section className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white shadow-[0_24px_60px_-30px_rgb(0_56_36/0.8)]">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(227_167_47/0.22),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgb(57_164_83/0.25),transparent_55%)]" />
-        <div className="absolute inset-y-0 right-0 -z-10 hidden w-72 opacity-25 xl:block">
-          <Image src={portrait} alt="" fill sizes="288px" className="object-cover object-top [mask-image:linear-gradient(to_left,black,transparent)]" />
-        </div>
-        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.1fr_auto_1fr] lg:items-center">
-          <div>
+        {/* Phone: photo across the top, then everything stacked. Tablet and laptop:
+            photo beside the title, donut under it, numbers beside the donut.
+            Wide screens: one row. The photo box never changes shape. */}
+        <div className="grid gap-5 p-5 sm:grid-cols-[12.5rem_minmax(0,1fr)] sm:gap-x-7 sm:gap-y-6 sm:p-7 2xl:grid-cols-[13.5rem_minmax(0,1.15fr)_auto_minmax(0,1fr)] 2xl:items-center">
+          <CandidatePhoto
+            election={current.id}
+            name={current.ticket}
+            className="-mx-5 -mt-5 aspect-[4/3] sm:m-0 sm:self-center sm:rounded-2xl sm:shadow-[0_18px_40px_-20px_rgb(0_0_0/0.8)] sm:ring-1 sm:ring-white/15"
+          />
+          <div className="min-w-0 self-center">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                 <ApcMark size={18} className="rounded-sm" /> Situation room
@@ -84,26 +88,27 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               </span>
             </div>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{current.name}</h1>
-            <p className="mt-1 text-sm text-white/70">
-              {current.area} · APC: <b className="text-white">{current.ticket ?? "candidate not set"}</b>
-            </p>
+            <p className="mt-1.5 text-base leading-snug font-bold text-balance text-white">{current.ticket ?? "APC candidate not set"}</p>
+            <p className="mt-0.5 text-sm text-white/70">APC · {current.area}</p>
             <p className="mt-1 text-xs text-white/55">Latest figure from each of the {t.units} polling units in Ikeja Federal Constituency.</p>
             <div className="mt-4 [&_span]:text-white/70"><AutoRefresh /></div>
           </div>
-          <div className="mx-auto"><ShareDonut forV={t.votesFor} against={t.votesAgainst} forLabel={current.forLabel} /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-[#5cb8ec]" /> For {current.candidate ?? "APC"}</p>
-              <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesFor)}</p>
+          <div className="mx-auto self-center"><ShareDonut forV={t.votesFor} against={t.votesAgainst} forLabel={current.forLabel} /></div>
+          <div className="grid min-w-0 grid-cols-2 gap-3 self-center">
+            <div className="min-w-0 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex min-w-0 items-start gap-1.5 text-[11px] leading-tight font-semibold tracking-wider text-white/70 uppercase max-sm:min-h-[2.5em]">
+                <i className="mt-px size-2.5 shrink-0 rounded-sm bg-[#5cb8ec]" /> <span className="min-w-0 break-words">For {current.candidate ?? "APC"}</span>
+              </p>
+              <p className="mt-1 truncate text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesFor)}</p>
             </div>
-            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against</p>
-              <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesAgainst)}</p>
+            <div className="min-w-0 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex items-start gap-1.5 text-[11px] leading-tight font-semibold tracking-wider text-white/70 uppercase max-sm:min-h-[2.5em]"><i className="mt-px size-2.5 shrink-0 rounded-sm bg-against" /> Against</p>
+              <p className="mt-1 truncate text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesAgainst)}</p>
             </div>
-            <div className="col-span-2 flex items-center justify-between rounded-2xl bg-gold-500 px-4 py-3 text-brand-950">
+            <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl bg-gold-500 px-4 py-3 text-brand-950">
               <span className="text-xs font-bold tracking-wider uppercase">{tally ? (lead >= 0 ? "Our lead" : "Behind by") : "Lead"}</span>
               <span className="text-2xl font-black tabular-nums">{tally ? `${lead >= 0 ? "+" : "−"}${fmt(Math.abs(lead))}` : "—"}</span>
-              <span className="text-xs font-semibold">{t.reporting} units in</span>
+              <span className="text-xs font-semibold whitespace-nowrap">{t.reporting} units in</span>
             </div>
           </div>
         </div>
