@@ -63,6 +63,11 @@ async function main() {
       update: { passwordHash, role: "ADMIN", passwordChangedAt: new Date() },
     });
     console.log(`seed: ${existed ? "reset the password of" : "created"} admin ${email} (RESET_ADMIN_PASSWORD is set; remove it now)`);
+    // What recent failed back-office sign-ins were: unknown email or wrong password.
+    const admins = await prisma.adminUser.findMany({ select: { email: true, role: true } });
+    console.log(`seed: back-office accounts: ${admins.map((a) => `${a.email} (${a.role})`).join(", ")}`);
+    const failed = await prisma.securityEvent.findMany({ where: { kind: "SIGN_IN_FAILED", detail: { startsWith: "Back office" } }, orderBy: { at: "desc" }, take: 8, select: { at: true, detail: true } });
+    for (const f of failed) console.log(`seed: failed sign-in ${f.at.toISOString()}: ${f.detail}`);
   }
 }
 
