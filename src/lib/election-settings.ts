@@ -4,11 +4,17 @@ import { prisma } from "./db";
 import { describe, ELECTIONS, parseElection, type Election, type ElectionConfig, type ElectionInfo } from "./elections";
 
 const KEY = "elections";
+// The APC candidates on the ballot on 16 January 2027. House: INEC's final
+// list for Lagos (printed "FALEKE JAMES ABIODUN", Ikeja). Senate: the
+// Lagos West replacement primary of 10 December 2026, after the death of
+// Sen. Idiat Adebule. Presidential: the party's Tinubu-Shettima ticket.
 const DEFAULTS: ElectionConfig[] = [
-  { id: "HOUSE", enabled: true, candidate: "Faleke" },
-  { id: "SENATE", enabled: true, candidate: null },
-  { id: "PRESIDENTIAL", enabled: true, candidate: null },
+  { id: "HOUSE", enabled: true, candidate: "Faleke", fullName: "Hon. James Abiodun Faleke", runningMate: null },
+  { id: "SENATE", enabled: true, candidate: "Salu-Hundeyin", fullName: "Abimbola Salu-Hundeyin", runningMate: null },
+  { id: "PRESIDENTIAL", enabled: true, candidate: "Tinubu", fullName: "Bola Ahmed Tinubu", runningMate: "Kashim Shettima" },
 ];
+
+const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const g = globalThis as unknown as { electionSettings?: { value: ElectionConfig[]; at: number } };
 
 /** All three elections in ballot order, with the stored settings (cached for a few seconds). */
@@ -16,9 +22,12 @@ export async function readElections(): Promise<ElectionConfig[]> {
   if (g.electionSettings && Date.now() - g.electionSettings.at < 5000) return g.electionSettings.value;
   const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
   const stored = Array.isArray(row?.value) ? (row.value as Partial<ElectionConfig>[]) : [];
+  // A field the back office has saved (even blank) wins; one never saved keeps the default.
   const value = DEFAULTS.map((d) => {
     const s = stored.find((x) => x.id === d.id);
-    return s ? { id: d.id, enabled: s.enabled !== false, candidate: typeof s.candidate === "string" && s.candidate.trim() ? s.candidate.trim() : null } : d;
+    if (!s) return d;
+    const pick = (k: "candidate" | "fullName" | "runningMate") => (k in s ? text(s[k]) : d[k]);
+    return { id: d.id, enabled: s.enabled !== false, candidate: pick("candidate"), fullName: pick("fullName"), runningMate: d.id === "PRESIDENTIAL" ? pick("runningMate") : null };
   });
   g.electionSettings = { value, at: Date.now() };
   return value;

@@ -4,6 +4,16 @@ One Next.js app for **Hon. Abiodun James Faleke (APC)**, Member of the House of 
 
 The same day holds three elections, and every polling unit in the constituency reports all three: **House of Representatives** (Ikeja Federal Constituency), **Senate** (Lagos West) and **Presidential**. Each has its own live count, final result and result sheet; figures cover the constituency's polling units only.
 
+APC candidates on the day (built in as defaults; admins can edit them under **Setup → Elections**):
+
+| Election | APC candidate |
+|---|---|
+| Presidential | Bola Ahmed Tinubu, running mate Kashim Shettima |
+| Senate, Lagos West | Abimbola Salu-Hundeyin (replacement primary, 10 Dec 2026, after the death of Sen. Idiat Adebule) |
+| House of Representatives | Hon. James Abiodun Faleke |
+
+Governorship and State Assembly elections are on a separate day (6 February 2027) and are not part of this app.
+
 | Path | Who | What |
 |---|---|---|
 | `/` and the site pages | The public | Biography, the Ikeja Ledger (projects), legislative record, constituency and wards, press, Election 2027 voter guide |

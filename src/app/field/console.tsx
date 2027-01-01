@@ -760,7 +760,11 @@ function Tally({ result, registered, election, send }: { result: Result; registe
 
   return (
     <div id="live-count" className="scroll-mt-4 space-y-3 pt-2">
-      <PanelTitle Icon={Vote} title={`Live count · ${election.name}`} body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
+      <PanelTitle
+        Icon={Vote}
+        title={`Live count · ${election.name}`}
+        body={<>{election.ticket && <span className="block font-semibold text-foreground">APC: {election.ticket}</span>}Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>}
+      />
       <Stepper label={`For ${election.forLabel}`} value={forV} onChange={setFor} tone="for" previous={prevFor} disabled={locked} />
       <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} disabled={locked} />
       <div className="card flex items-center justify-between gap-3 px-4 py-3 text-sm">

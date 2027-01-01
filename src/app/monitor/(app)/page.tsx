@@ -85,7 +85,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             </div>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">{current.name}</h1>
             <p className="mt-1 text-sm text-white/70">
-              {current.area} · APC: <b className="text-white">{current.forLabel}</b>
+              {current.area} · APC: <b className="text-white">{current.ticket ?? "candidate not set"}</b>
             </p>
             <p className="mt-1 text-xs text-white/55">Latest figure from each of the {t.units} polling units in Ikeja Federal Constituency.</p>
             <div className="mt-4 [&_span]:text-white/70"><AutoRefresh /></div>

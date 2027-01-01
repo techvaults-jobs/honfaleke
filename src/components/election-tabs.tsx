@@ -54,7 +54,7 @@ export function ElectionCards({ cards, current, href, scope = "units" }: { cards
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-bold text-brand-900">{info.name}</p>
-                <p className="truncate text-xs text-muted-foreground">APC: {info.candidate ?? "candidate not set"}</p>
+                <p className="truncate text-xs text-muted-foreground" title={info.ticket ?? undefined}>APC: {info.ticket ?? "candidate not set"}</p>
               </div>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", total === 0 ? "bg-muted text-muted-foreground" : lead >= 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
                 {total ? `${lead >= 0 ? "+" : "−"}${fmt(Math.abs(lead))}` : "No count"}

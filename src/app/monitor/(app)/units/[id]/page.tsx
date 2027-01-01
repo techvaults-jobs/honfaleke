@@ -73,7 +73,7 @@ export default async function UnitDetail({ params, searchParams }: { params: Pro
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{unit.name}</h1>
             <p className="mt-1 text-sm text-white/70">{unit.ward.name} ward · {active.length ? `Agent: ${active.map((a) => a.name).join(", ")}` : "No agent yet"}</p>
-            {multi && <p className="mt-2 inline-flex rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-gold-300">{current.name} · APC: {current.forLabel}</p>}
+            {multi && <p className="mt-2 inline-flex rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-gold-300">{current.name} · APC: {current.ticket ?? "candidate not set"}</p>}
             <div className="mt-3 [&_span]:text-white/70"><AutoRefresh /></div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:min-w-80">

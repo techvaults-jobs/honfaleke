@@ -11,14 +11,24 @@ export const ELECTION_META: Record<Election, { name: string; short: string; area
   PRESIDENTIAL: { name: "Presidential", short: "President", area: "Federal Republic of Nigeria" },
 };
 
-/** What the back office can change for each election. */
-export type ElectionConfig = { id: Election; enabled: boolean; candidate: string | null };
+/**
+ * What the back office can change for each election: `candidate` is the
+ * short name agents tap ("For Tinubu (APC)"); `fullName` and `runningMate`
+ * (presidential only) are shown wherever there is room.
+ */
+export type ElectionConfig = { id: Election; enabled: boolean; candidate: string | null; fullName: string | null; runningMate: string | null };
 
 /** Everything a page needs to show one election. */
-export type ElectionInfo = ElectionConfig & (typeof ELECTION_META)[Election] & { forLabel: string };
+export type ElectionInfo = ElectionConfig & (typeof ELECTION_META)[Election] & { forLabel: string; ticket: string | null };
 
 export function describe(c: ElectionConfig): ElectionInfo {
-  return { ...c, ...ELECTION_META[c.id], forLabel: c.candidate ? `${c.candidate} (APC)` : "APC" };
+  const name = c.fullName ?? c.candidate;
+  return {
+    ...c,
+    ...ELECTION_META[c.id],
+    forLabel: c.candidate ? `${c.candidate} (APC)` : "APC",
+    ticket: name ? (c.runningMate ? `${name} & ${c.runningMate}` : name) : null,
+  };
 }
 
 export function parseElection(v: unknown): Election | null {

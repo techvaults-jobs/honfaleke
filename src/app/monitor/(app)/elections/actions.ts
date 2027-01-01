@@ -11,10 +11,13 @@ export type ElectionsState = { error?: string; ok?: string } | undefined;
 export async function saveElectionsAction(_: ElectionsState, form: FormData): Promise<ElectionsState> {
   const admin = await requireAdmin({ write: true });
   const before = await readElections();
+  const field = (id: string, k: string, max: number) => String(form.get(`${id}.${k}`) ?? "").trim().replace(/\s+/g, " ").slice(0, max) || null;
   const next = ELECTIONS.map((id) => ({
     id,
     enabled: form.get(`${id}.enabled`) === "on",
-    candidate: String(form.get(`${id}.candidate`) ?? "").trim().replace(/\s+/g, " ").slice(0, 60) || null,
+    candidate: field(id, "candidate", 40),
+    fullName: field(id, "fullName", 100),
+    runningMate: id === "PRESIDENTIAL" ? field(id, "runningMate", 100) : null,
   }));
   if (!next.some((e) => e.enabled)) return { error: "Keep at least one election open for reporting." };
   // Closing an election hides it from agents; figures already sent are kept.

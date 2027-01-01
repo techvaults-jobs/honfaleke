@@ -33,8 +33,18 @@ export function ElectionsForm({ elections, canEdit }: { elections: (ElectionInfo
             </div>
             <div className="flex-1 space-y-3 px-5 py-4">
               <div>
-                <label className="label text-xs" htmlFor={`${e.id}-candidate`}>APC candidate</label>
-                <input id={`${e.id}-candidate`} name={`${e.id}.candidate`} defaultValue={e.candidate ?? ""} maxLength={60} placeholder="e.g. surname or popular name" className="input" />
+                <label className="label text-xs" htmlFor={`${e.id}-fullName`}>APC candidate, full name</label>
+                <input id={`${e.id}-fullName`} name={`${e.id}.fullName`} defaultValue={e.fullName ?? ""} maxLength={100} className="input" />
+              </div>
+              {e.id === "PRESIDENTIAL" && (
+                <div>
+                  <label className="label text-xs" htmlFor={`${e.id}-runningMate`}>Running mate</label>
+                  <input id={`${e.id}-runningMate`} name={`${e.id}.runningMate`} defaultValue={e.runningMate ?? ""} maxLength={100} className="input" />
+                </div>
+              )}
+              <div>
+                <label className="label text-xs" htmlFor={`${e.id}-candidate`}>Short name on the count button</label>
+                <input id={`${e.id}-candidate`} name={`${e.id}.candidate`} defaultValue={e.candidate ?? ""} maxLength={40} placeholder="e.g. surname or popular name" className="input" />
                 <p className="mt-1 text-xs text-muted-foreground">Agents see “For {e.candidate ? `${e.candidate} (APC)` : "APC"}”. Leave blank to show “APC”.</p>
               </div>
               <dl className="grid grid-cols-2 gap-2 text-center text-xs">
