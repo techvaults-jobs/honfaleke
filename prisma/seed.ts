@@ -49,6 +49,21 @@ async function main() {
   } else if (admins === 0) {
     console.warn("seed: no admin yet. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart.");
   }
+
+  // One-off recovery, only while RESET_ADMIN_PASSWORD is set: gives ADMIN_EMAIL
+  // the ADMIN_PASSWORD (creating the account if it is missing) and signs it
+  // out everywhere. Remove the variable once the admin can sign in.
+  if (process.env.RESET_ADMIN_PASSWORD && email && password) {
+    if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
+    const passwordHash = await hashSecret(password, "password");
+    const existed = await prisma.adminUser.findUnique({ where: { email }, select: { id: true } });
+    await prisma.adminUser.upsert({
+      where: { email },
+      create: { email, name: "Administrator", role: "ADMIN", passwordHash },
+      update: { passwordHash, role: "ADMIN", passwordChangedAt: new Date() },
+    });
+    console.log(`seed: ${existed ? "reset the password of" : "created"} admin ${email} (RESET_ADMIN_PASSWORD is set; remove it now)`);
+  }
 }
 
 /**
